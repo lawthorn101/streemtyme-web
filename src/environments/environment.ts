@@ -1,5 +1,9 @@
 export const environment = {
   apiBaseUrl: 'https://api.streemtyme.com/api',
+  // TMDB's own image CDN - public, stable URL pattern, no API key needed to
+  // just load an image by path. w342 is a good poster-grid size; TMDB also
+  // offers w92/w154/w185/w500/w780/original if a different size is needed.
+  tmdbImageBaseUrl: 'https://image.tmdb.org/t/p/w342',
   // Google OAuth web client ID (public by design - not a secret; security
   // comes from the authorized-origins allowlist in Google Cloud Console,
   // not from hiding this value). Placeholder until the real one is created.

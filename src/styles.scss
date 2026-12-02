@@ -57,6 +57,9 @@ html[data-theme='light'] {
   --heading-color: #091121;
   --surface-color: #ffffff;
   --border-color: #dde3ea;
+  // A visibly gray backdrop for the light-theme logo - its chroma-keyed
+  // edges fringe against anything close to white, and this hides it.
+  --logo-backdrop-color: #e7ebf0;
 }
 
 /*--------------------------------------------------------------

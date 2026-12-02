@@ -2,10 +2,11 @@ import { Component, inject, signal } from '@angular/core';
 import { ReactiveFormsModule, FormBuilder, Validators } from '@angular/forms';
 import { Router, RouterLink } from '@angular/router';
 import { Auth } from '../../core/services/auth';
+import { BrandLogo } from '../../shared/brand-logo/brand-logo';
 import { GoogleSignIn } from '../../shared/google-sign-in/google-sign-in';
 
 @Component({
-  imports: [ReactiveFormsModule, RouterLink, GoogleSignIn],
+  imports: [ReactiveFormsModule, RouterLink, GoogleSignIn, BrandLogo],
   selector: 'app-login',
   styleUrl: './login.scss',
   templateUrl: './login.html',

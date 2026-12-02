@@ -1,4 +1,4 @@
-import { Component, computed, inject } from '@angular/core';
+import { Component, inject } from '@angular/core';
 import { Auth } from '../../core/services/auth';
 
 @Component({
@@ -10,7 +10,7 @@ import { Auth } from '../../core/services/auth';
 export class ThemeToggle {
   private readonly auth = inject(Auth);
 
-  readonly currentTheme = computed(() => this.auth.user()?.theme ?? 'dark');
+  readonly currentTheme = this.auth.theme;
 
   toggle() {
     const next = this.currentTheme() === 'dark' ? 'light' : 'dark';

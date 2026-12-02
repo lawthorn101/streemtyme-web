@@ -33,10 +33,12 @@ export class Auth {
   readonly isAuthenticated = computed(() => this.token() !== null);
   readonly user = signal<AuthUser | null>(readStoredUser());
 
+  // Logged-out visitors get the Aventro comp's own default theme.
+  readonly theme = computed<Theme>(() => this.user()?.theme ?? 'dark');
+
   constructor() {
-    // Logged-out visitors get the Aventro comp's own default theme.
     effect(() => {
-      document.documentElement.setAttribute('data-theme', this.user()?.theme ?? 'dark');
+      document.documentElement.setAttribute('data-theme', this.theme());
     });
   }
 

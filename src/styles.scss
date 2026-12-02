@@ -151,3 +151,31 @@ label {
   border: 1px solid var(--border-color);
   border-radius: 12px;
 }
+
+/*--------------------------------------------------------------
+# "or" divider between the email form and OAuth buttons
+--------------------------------------------------------------*/
+.auth-divider {
+  display: flex;
+  align-items: center;
+  color: var(--default-color);
+  opacity: 0.6;
+  font-size: 0.85rem;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+
+  &::before,
+  &::after {
+    content: '';
+    flex: 1;
+    border-bottom: 1px solid var(--border-color);
+  }
+
+  &::before {
+    margin-right: 0.75rem;
+  }
+
+  &::after {
+    margin-left: 0.75rem;
+  }
+}

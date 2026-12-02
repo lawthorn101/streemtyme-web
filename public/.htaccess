@@ -1,3 +1,10 @@
+# Most servers don't know this extension's mime type out of the box;
+# Chrome needs it served as a manifest to offer the "Install StreemTyme"
+# shortcut (not just the generic bookmark icon a plain tab drag gives you).
+<IfModule mod_mime.c>
+  AddType application/manifest+json .webmanifest
+</IfModule>
+
 <IfModule mod_rewrite.c>
   RewriteEngine On
   RewriteBase /

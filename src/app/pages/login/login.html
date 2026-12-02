@@ -18,4 +18,6 @@
   <button type="submit" [disabled]="form.invalid || submitting()">
     {{ submitting() ? 'Logging in…' : 'Log in' }}
   </button>
+
+  <p><a routerLink="/register">Don't have an account? Sign up</a></p>
 </form>

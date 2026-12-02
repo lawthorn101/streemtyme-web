@@ -42,7 +42,9 @@
 
 :root,
 html[data-theme='dark'] {
-  --background-color: #091121;
+  // Matches the logo file's own baked-in background exactly, so the logo
+  // never shows a seam against the page.
+  --background-color: #101420;
   --default-color: #f3f6f4;
   --heading-color: #e1eff9;
   --surface-color: #151d2d;
@@ -145,7 +147,7 @@ label {
 --------------------------------------------------------------*/
 .auth-card {
   max-width: 420px;
-  margin: 4rem auto;
+  margin: 1.5rem auto 4rem;
   padding: 2rem;
   background-color: var(--surface-color);
   border: 1px solid var(--border-color);

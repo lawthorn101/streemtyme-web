@@ -1,4 +1,4 @@
-import { AfterViewInit, Component, ElementRef, inject } from '@angular/core';
+import { AfterViewInit, Component, ElementRef, inject, OnDestroy } from '@angular/core';
 import { Router } from '@angular/router';
 import { Auth } from '../../core/services/auth';
 import { environment } from '../../../environments/environment';
@@ -24,18 +24,31 @@ declare global {
   styleUrl: './google-sign-in.scss',
   templateUrl: './google-sign-in.html',
 })
-export class GoogleSignIn implements AfterViewInit {
+export class GoogleSignIn implements AfterViewInit, OnDestroy {
   private readonly auth = inject(Auth);
   private readonly router = inject(Router);
   private readonly elementRef = inject(ElementRef<HTMLElement>);
 
+  private pollTimer?: ReturnType<typeof setTimeout>;
+
   ngAfterViewInit() {
+    this.waitForGoogle(20);
+  }
+
+  ngOnDestroy() {
+    clearTimeout(this.pollTimer);
+  }
+
+  // The GIS script tag is async, so it's a race against Angular's own view
+  // init - on a slow connection the script simply isn't there yet, not
+  // blocked. Poll briefly for it instead of giving up after one check.
+  private waitForGoogle(attemptsLeft: number) {
     const accountsId = window.google?.accounts?.id;
 
-    // The GIS script is loaded async and can be blocked by an ad blocker or
-    // slow network - failing soft here just means no Google button renders;
-    // email/password sign-in still works fine.
     if (!accountsId) {
+      if (attemptsLeft > 0) {
+        this.pollTimer = setTimeout(() => this.waitForGoogle(attemptsLeft - 1), 250);
+      }
       return;
     }
 

@@ -1,0 +1,7 @@
+:host {
+  display: block;
+}
+
+:host-context(html[data-theme='light']) {
+  background: linear-gradient(to bottom, var(--logo-backdrop-color) 0, var(--logo-backdrop-color) 130px, var(--background-color) 260px);
+}

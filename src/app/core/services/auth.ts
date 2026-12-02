@@ -1,4 +1,4 @@
-import { Service, computed, inject, signal } from '@angular/core';
+import { Service, computed, effect, inject, signal } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
 import { tap } from 'rxjs';
 import { environment } from '../../../environments/environment';
@@ -6,10 +6,13 @@ import { environment } from '../../../environments/environment';
 const TOKEN_KEY = 'streemtyme_token';
 const USER_KEY = 'streemtyme_user';
 
+export type Theme = 'light' | 'dark';
+
 export interface AuthUser {
   id: number;
   name: string;
   email: string;
+  theme: Theme;
 }
 
 interface AuthResponse {
@@ -30,8 +33,24 @@ export class Auth {
   readonly isAuthenticated = computed(() => this.token() !== null);
   readonly user = signal<AuthUser | null>(readStoredUser());
 
+  constructor() {
+    // Logged-out visitors get the Aventro comp's own default theme.
+    effect(() => {
+      document.documentElement.setAttribute('data-theme', this.user()?.theme ?? 'dark');
+    });
+  }
+
   currentToken(): string | null {
     return this.token();
+  }
+
+  updateTheme(theme: Theme) {
+    return this.http.patch<AuthUser>(`${environment.apiBaseUrl}/user`, { theme }).pipe(
+      tap((updatedUser) => {
+        localStorage.setItem(USER_KEY, JSON.stringify(updatedUser));
+        this.user.set(updatedUser);
+      }),
+    );
   }
 
   login(email: string, password: string) {

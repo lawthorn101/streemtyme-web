@@ -1,5 +1,10 @@
-@if (user()) {
-  <p>Logged in as {{ user()!.name }} ({{ user()!.email }})</p>
-}
+<div class="container py-4">
+  <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-4">
+    @if (user()) {
+      <p class="mb-0">Logged in as {{ user()!.name }} ({{ user()!.email }})</p>
+    }
+    <app-theme-toggle />
+  </div>
 
-<button type="button" (click)="logout()">Log out</button>
+  <button type="button" class="btn btn-primary" (click)="logout()">Log out</button>
+</div>

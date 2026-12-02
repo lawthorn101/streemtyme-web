@@ -1,9 +1,10 @@
 import { Component, inject } from '@angular/core';
 import { Router } from '@angular/router';
 import { Auth } from '../../core/services/auth';
+import { ThemeToggle } from '../../shared/theme-toggle/theme-toggle';
 
 @Component({
-  imports: [],
+  imports: [ThemeToggle],
   selector: 'app-home',
   styleUrl: './home.scss',
   templateUrl: './home.html',

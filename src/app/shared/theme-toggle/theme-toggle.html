@@ -1,0 +1,8 @@
+<button
+  type="button"
+  class="theme-toggle"
+  (click)="toggle()"
+  [attr.aria-label]="'Switch to ' + (currentTheme() === 'dark' ? 'light' : 'dark') + ' mode'"
+>
+  {{ currentTheme() === 'dark' ? '☀️' : '🌙' }}
+</button>

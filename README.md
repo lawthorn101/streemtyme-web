@@ -1,59 +1,38 @@
-# StreemtymeWeb
+# StreemTyme Web
 
-This project was generated using [Angular CLI](https://github.com/angular/angular-cli) version 22.3.0.
+The Angular frontend for [StreemTyme](https://www.streemtyme.com) — a personal show/movie tracker (watchlists, episode-level progress, ratings, private notes). Also the codebase Capacitor wraps for the iOS/Android apps.
+
+This is the frontend half of a two-repo project. The backend is [`streemtyme`](https://github.com/lawthorn101/streemtyme) — a Laravel API, deployed separately to `api.streemtyme.com`. See that repo's [Architecture section](https://github.com/lawthorn101/streemtyme#architecture-separate-repo-separate-origin) for why they're split rather than a monorepo.
+
+## Status
+
+Early development. Scaffolded with Angular CLI; token-based auth (register/login/logout against the live API) is in place and verified. Everything past that — browsing, tracking, ratings, notes UI — is not yet built.
+
+## Stack
+
+| Layer | Choice |
+|---|---|
+| Framework | Angular (standalone components, signals) |
+| Mobile | Capacitor — wraps this same codebase for iOS/Android |
+| API | [`streemtyme`](https://github.com/lawthorn101/streemtyme), consumed over HTTPS at `api.streemtyme.com` |
+| Auth | Sanctum bearer tokens (see `src/app/core/services/auth.ts`), attached to every request via a functional `HttpInterceptor` |
 
 ## Development server
-
-To start a local development server, run:
 
 ```bash
 ng serve
 ```
 
-Once the server is running, open your browser and navigate to `http://localhost:4200/`. The application will automatically reload whenever you modify any of the source files.
-
-## Code scaffolding
-
-Angular CLI includes powerful code scaffolding tools. To generate a new component, run:
-
-```bash
-ng generate component component-name
-```
-
-For a complete list of available schematics (such as `components`, `directives`, or `pipes`), run:
-
-```bash
-ng generate --help
-```
+Runs against the live API at `api.streemtyme.com` (see `src/environments/environment.ts`) — there's no local backend to stand up.
 
 ## Building
-
-To build the project run:
 
 ```bash
 ng build
 ```
 
-This will compile your project and store the build artifacts in the `dist/` directory. By default, the production build optimizes your application for performance and speed.
+Static output lands in `dist/streemtyme-web/browser/`, deployed as-is — no Node process runs in production; Apache serves the built files directly, same as any other static site.
 
-## Running unit tests
+## License
 
-To execute unit tests with the [Vitest](https://vitest.dev/) test runner, use the following command:
-
-```bash
-ng test
-```
-
-## Running end-to-end tests
-
-For end-to-end (e2e) testing, run:
-
-```bash
-ng e2e
-```
-
-Angular CLI does not come with an end-to-end testing framework by default. You can choose one that suits your needs.
-
-## Additional Resources
-
-For more information on using the Angular CLI, including detailed command references, visit the [Angular CLI Overview and Command Reference](https://angular.dev/tools/cli) page.
+No license file is included. All rights reserved — this code is shared for portfolio/review purposes, not for reuse, and the repository does not accept external contributions.

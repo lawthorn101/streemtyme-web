@@ -1,11 +1,11 @@
 import { Component, inject } from '@angular/core';
-import { Router } from '@angular/router';
+import { Router, RouterLink } from '@angular/router';
 import { Auth } from '../../core/services/auth';
 import { BrandLogo } from '../../shared/brand-logo/brand-logo';
 import { ThemeToggle } from '../../shared/theme-toggle/theme-toggle';
 
 @Component({
-  imports: [ThemeToggle, BrandLogo],
+  imports: [ThemeToggle, BrandLogo, RouterLink],
   selector: 'app-home',
   styleUrl: './home.scss',
   templateUrl: './home.html',

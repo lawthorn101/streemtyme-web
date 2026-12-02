@@ -46,8 +46,11 @@ jobs:
           # "rrsync -wo /var/www/public_html/www.streemtyme.com/html/"
           # regardless of what's sent here - this key can't read, can't get
           # a shell, and can't write anywhere else, even if this workflow or
-          # the secret were ever compromised.
+          # the secret were ever compromised. rrsync chdir()s into that
+          # restricted directory itself, so the destination here must be
+          # relative ("./") - an absolute path gets re-resolved against
+          # that same chdir'd root and doubles up.
           rsync -avz --delete \
             -e "ssh -i ~/.ssh/deploy_key -o UserKnownHostsFile=~/.ssh/known_hosts -o StrictHostKeyChecking=yes" \
             dist/streemtyme-web/browser/ \
-            "$SSH_USER@$SSH_HOST:/var/www/public_html/www.streemtyme.com/html/"
+            "$SSH_USER@$SSH_HOST:./"

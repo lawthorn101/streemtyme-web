@@ -1,4 +1,5 @@
-import { Component, input } from '@angular/core';
+import { Component, computed, inject, input } from '@angular/core';
+import { Auth } from '../../core/services/auth';
 
 @Component({
   imports: [],
@@ -7,5 +8,8 @@ import { Component, input } from '@angular/core';
   templateUrl: './brand-logo.html',
 })
 export class BrandLogo {
-  readonly height = input(40);
+  private readonly auth = inject(Auth);
+
+  readonly height = input(64);
+  readonly src = computed(() => (this.auth.theme() === 'dark' ? '/logo-dark.png' : '/logo-light.png'));
 }

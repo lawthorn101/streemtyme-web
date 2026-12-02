@@ -1,0 +1,45 @@
+<div class="container py-4">
+  <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-4">
+    <app-brand-logo [height]="64" />
+    <a routerLink="/" class="btn btn-outline-secondary">Back</a>
+  </div>
+
+  <div class="search-bar mb-4">
+    <input
+      type="search"
+      class="form-control form-control-lg"
+      placeholder="Search movies and shows…"
+      [formControl]="query"
+      autofocus
+    />
+  </div>
+
+  @if (loading()) {
+    <p class="text-center">Searching…</p>
+  } @else if (error()) {
+    <p class="text-danger text-center">{{ error() }}</p>
+  } @else if (hasSearched() && results().length === 0) {
+    <p class="text-center">No results for "{{ query.value }}".</p>
+  }
+
+  @if (results().length > 0) {
+    <div class="results-grid">
+      @for (result of results(); track result.id + result.media_type) {
+        <div class="result-card">
+          <div class="poster">
+            @if (posterUrl(result); as src) {
+              <img [src]="src" [alt]="displayTitle(result)" loading="lazy" />
+            } @else {
+              <div class="poster-placeholder">{{ displayTitle(result) }}</div>
+            }
+            <span class="media-type-badge">{{ result.media_type === 'tv' ? 'TV' : 'Movie' }}</span>
+          </div>
+          <p class="result-title mb-0">{{ displayTitle(result) }}</p>
+          @if (displayYear(result); as year) {
+            <p class="result-year mb-0">{{ year }}</p>
+          }
+        </div>
+      }
+    </div>
+  }
+</div>

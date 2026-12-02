@@ -1,0 +1,53 @@
+name: Deploy — www.streemtyme.com
+
+on:
+  push:
+    branches:
+      - main
+  workflow_dispatch:
+
+concurrency:
+  group: deploy-streemtyme-web
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    name: Build and rsync the static output to the server
+    runs-on: ubuntu-latest
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '26'
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Build (production)
+        run: npx ng build --configuration production
+
+      - name: Deploy via rsync over SSH
+        env:
+          SSH_HOST: ${{ secrets.STREEMTYME_WEB_DEPLOY_SSH_HOST }}
+          SSH_USER: ${{ secrets.STREEMTYME_WEB_DEPLOY_SSH_USER }}
+        run: |
+          mkdir -p ~/.ssh
+          echo "${{ secrets.STREEMTYME_WEB_DEPLOY_SSH_KEY }}" > ~/.ssh/deploy_key
+          chmod 600 ~/.ssh/deploy_key
+
+          # Pinned host key for data04.infacore.net (ECDSA) - not fetched at
+          # run time, so a compromised DNS/network path can't substitute a
+          # different host and have us trust it on first connect.
+          echo "data04.infacore.net ecdsa-sha2-nistp256 AAAAE2VjZHNhLXNoYTItbmlzdHAyNTYAAAAIbmlzdHAyNTYAAABBBOAa8zRwzEFLK8feL7U8kiXtlEtWsrdSPhtjWpOGFKuuVT+YDdlCFXB6KRaIG17vMmPwU+pfjhxw0/RF9DMzsjU=" > ~/.ssh/known_hosts
+
+          # The deploy key's authorized_keys entry on the server forces
+          # "rrsync -wo /var/www/public_html/www.streemtyme.com/html/"
+          # regardless of what's sent here - this key can't read, can't get
+          # a shell, and can't write anywhere else, even if this workflow or
+          # the secret were ever compromised.
+          rsync -avz --delete \
+            -e "ssh -i ~/.ssh/deploy_key -o UserKnownHostsFile=~/.ssh/known_hosts -o StrictHostKeyChecking=yes" \
+            dist/streemtyme-web/browser/ \
+            "$SSH_USER@$SSH_HOST:/var/www/public_html/www.streemtyme.com/html/"

@@ -65,6 +65,12 @@ export class Auth {
       .pipe(tap((response) => this.setSession(response)));
   }
 
+  loginWithGoogle(credential: string) {
+    return this.http
+      .post<AuthResponse>(`${environment.apiBaseUrl}/auth/google`, { credential })
+      .pipe(tap((response) => this.setSession(response)));
+  }
+
   logout() {
     return this.http.post(`${environment.apiBaseUrl}/logout`, {}).pipe(tap(() => this.clearSession()));
   }

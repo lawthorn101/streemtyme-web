@@ -197,7 +197,13 @@
 
         @if (amazonSearchUrl(); as amazonUrl) {
           <div class="amazon-link mb-4">
-            <a class="btn btn-outline-secondary btn-sm" [href]="amazonUrl" target="_blank" rel="noopener sponsored">
+            <a
+              class="btn btn-outline-secondary btn-sm"
+              [href]="amazonUrl"
+              target="_blank"
+              rel="noopener sponsored"
+              aria-label="Find on Amazon (opens in new tab)"
+            >
               Find on Amazon
             </a>
             <p class="amazon-disclosure mb-0">As an Amazon Associate I earn from qualifying purchases.</p>
@@ -208,13 +214,37 @@
           <span class="providers-label">More Info</span>
           <div class="more-info-links">
             @if (imdbUrl(); as url) {
-              <a class="btn btn-outline-secondary btn-sm" [href]="url" target="_blank" rel="noopener">IMDb</a>
+              <a
+                class="btn btn-outline-secondary btn-sm"
+                [href]="url"
+                target="_blank"
+                rel="noopener"
+                aria-label="IMDb (opens in new tab)"
+              >
+                IMDb
+              </a>
             }
             @if (rottenTomatoesSearchUrl(); as url) {
-              <a class="btn btn-outline-secondary btn-sm" [href]="url" target="_blank" rel="noopener">Rotten Tomatoes</a>
+              <a
+                class="btn btn-outline-secondary btn-sm"
+                [href]="url"
+                target="_blank"
+                rel="noopener"
+                aria-label="Rotten Tomatoes (opens in new tab)"
+              >
+                Rotten Tomatoes
+              </a>
             }
             @if (wikipediaSearchUrl(); as url) {
-              <a class="btn btn-outline-secondary btn-sm" [href]="url" target="_blank" rel="noopener">Wikipedia</a>
+              <a
+                class="btn btn-outline-secondary btn-sm"
+                [href]="url"
+                target="_blank"
+                rel="noopener"
+                aria-label="Wikipedia (opens in new tab)"
+              >
+                Wikipedia
+              </a>
             }
           </div>
         </div>

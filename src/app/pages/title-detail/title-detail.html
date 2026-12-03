@@ -8,7 +8,11 @@
     <p class="text-center"><a routerLink="/">Back home</a></p>
   </div>
 } @else {
-  <div class="backdrop" [style.background-image]="backdropUrl() ? 'url(' + backdropUrl() + ')' : null"></div>
+  <div
+    class="backdrop"
+    aria-hidden="true"
+    [style.background-image]="backdropUrl() ? 'url(' + backdropUrl() + ')' : null"
+  ></div>
 
   <div class="container py-4">
     <button type="button" class="btn back-link mb-3" (click)="goBack()">← Back</button>
@@ -65,8 +69,9 @@
 
         <div class="controls mb-4">
           <div class="control-group">
-            <label class="form-label">Your status</label>
+            <label class="form-label" for="status-select">Your status</label>
             <select
+              id="status-select"
               class="form-select"
               [disabled]="statusPending()"
               (change)="changeStatus($any($event.target).value)"
@@ -79,9 +84,10 @@
           </div>
 
           <div class="control-group">
-            <label class="form-label">Your rating</label>
+            <label class="form-label" for="rating-select">Your rating</label>
             <div class="d-flex align-items-center gap-2">
               <select
+                id="rating-select"
                 class="form-select"
                 [disabled]="ratingPending()"
                 (change)="changeRating(+$any($event.target).value)"
@@ -96,6 +102,7 @@
                   type="button"
                   class="btn btn-sm btn-outline-secondary"
                   [disabled]="ratingPending()"
+                  aria-label="Clear rating"
                   (click)="clearRating()"
                 >
                   Clear
@@ -119,10 +126,11 @@
                         [attr.href]="providerHref(provider)"
                         target="_blank"
                         rel="noopener"
-                        [title]="provider.provider_name"
+                        [title]="providerAccessibleLabel(provider)"
+                        [attr.aria-label]="providerAccessibleLabel(provider)"
                       >
                         @if (providerLogoUrl(provider); as src) {
-                          <img [src]="src" [alt]="provider.provider_name" loading="lazy" />
+                          <img [src]="src" [alt]="providerAccessibleLabel(provider)" loading="lazy" />
                         } @else {
                           {{ provider.provider_name }}
                         }
@@ -144,10 +152,11 @@
                         [attr.href]="providerHref(provider)"
                         target="_blank"
                         rel="noopener"
-                        [title]="provider.provider_name"
+                        [title]="providerAccessibleLabel(provider)"
+                        [attr.aria-label]="providerAccessibleLabel(provider)"
                       >
                         @if (providerLogoUrl(provider); as src) {
-                          <img [src]="src" [alt]="provider.provider_name" loading="lazy" />
+                          <img [src]="src" [alt]="providerAccessibleLabel(provider)" loading="lazy" />
                         } @else {
                           {{ provider.provider_name }}
                         }
@@ -169,10 +178,11 @@
                         [attr.href]="providerHref(provider)"
                         target="_blank"
                         rel="noopener"
-                        [title]="provider.provider_name"
+                        [title]="providerAccessibleLabel(provider)"
+                        [attr.aria-label]="providerAccessibleLabel(provider)"
                       >
                         @if (providerLogoUrl(provider); as src) {
-                          <img [src]="src" [alt]="provider.provider_name" loading="lazy" />
+                          <img [src]="src" [alt]="providerAccessibleLabel(provider)" loading="lazy" />
                         } @else {
                           {{ provider.provider_name }}
                         }
@@ -214,8 +224,12 @@
     @if (title()!.type === 'tv' && seasonOptions().length > 0) {
       <div class="episodes mt-4">
         <div class="d-flex flex-wrap align-items-center gap-2 mb-3">
-          <label class="form-label mb-0">Season</label>
-          <select class="form-select season-select" (change)="selectSeason(+$any($event.target).value)">
+          <label class="form-label mb-0" for="season-select">Season</label>
+          <select
+            id="season-select"
+            class="form-select season-select"
+            (change)="selectSeason(+$any($event.target).value)"
+          >
             @for (option of seasonOptions(); track option) {
               <option [value]="option" [selected]="option === season()">{{ option }}</option>
             }
@@ -247,6 +261,7 @@
                   [class.btn-success]="watchedEpisodeIds().has(episode.id)"
                   [class.btn-outline-secondary]="!watchedEpisodeIds().has(episode.id)"
                   [disabled]="pendingEpisodeId() === episode.id"
+                  [attr.aria-pressed]="watchedEpisodeIds().has(episode.id)"
                   (click)="toggleWatched(episode)"
                 >
                   {{ watchedEpisodeIds().has(episode.id) ? 'Watched ✓' : 'Mark watched' }}

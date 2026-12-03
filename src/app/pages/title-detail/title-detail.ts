@@ -141,6 +141,14 @@ export class TitleDetailPage {
     return provider.provider_logo_path ? `${this.providerLogoBaseUrl}${provider.provider_logo_path}` : null;
   }
 
+  // Shown as both the hover tooltip and the image's alt text - a TMDB
+  // fallback logo showing the raw ad-tier provider name (e.g. "Netflix
+  // Standard with Ads") reads as if that's a real, verified link, when it's
+  // really just TMDB's generic watch page. Name what it actually is instead.
+  providerAccessibleLabel(provider: WatchProvider): string {
+    return this.isTmdbFallbackLogo(provider) ? 'View this title on The Movie Database' : provider.provider_name;
+  }
+
   // TMDB gives one "where to watch" link per region, not per provider - every
   // button opens the same page, which lists all of them with their own links
   // out. See TitleSyncService::syncWatchProviders on the backend.

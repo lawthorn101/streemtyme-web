@@ -80,11 +80,10 @@
           <select
             class="form-select form-select-sm mt-1"
             [disabled]="pendingId() === item.id"
-            [value]="item.status"
             (change)="changeStatus(item, $any($event.target).value)"
           >
             @for (status of statusOptions; track status) {
-              <option [value]="status">{{ statusLabel(status) }}</option>
+              <option [value]="status" [selected]="status === item.status">{{ statusLabel(status) }}</option>
             }
           </select>
         </div>

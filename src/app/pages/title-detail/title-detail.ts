@@ -31,6 +31,7 @@ export class TitleDetailPage {
 
   private readonly posterBaseUrl = environment.tmdbImageBaseUrl;
   private readonly backdropBaseUrl = environment.tmdbBackdropBaseUrl;
+  private readonly providerLogoBaseUrl = environment.tmdbProviderLogoBaseUrl;
   private readonly titleId: number;
 
   readonly statusOptions: WatchStatus[] = ['plan_to_watch', 'watching', 'completed', 'dropped'];
@@ -103,6 +104,17 @@ export class TitleDetailPage {
 
   hasAnyProviders(): boolean {
     return (this.title()?.watch_providers ?? []).some((provider) => provider.region === PROVIDER_REGION);
+  }
+
+  providerLogoUrl(provider: WatchProvider): string | null {
+    return provider.provider_logo_path ? `${this.providerLogoBaseUrl}${provider.provider_logo_path}` : null;
+  }
+
+  // TMDB gives one "where to watch" link per region, not per provider - every
+  // button opens the same page, which lists all of them with their own links
+  // out. See TitleSyncService::syncWatchProviders on the backend.
+  watchLink(): string | null {
+    return (this.title()?.watch_providers ?? []).find((provider) => provider.region === PROVIDER_REGION)?.link ?? null;
   }
 
   changeStatus(status: WatchStatus) {

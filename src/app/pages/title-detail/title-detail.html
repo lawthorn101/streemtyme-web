@@ -176,6 +176,21 @@
             <p class="amazon-disclosure mb-0">As an Amazon Associate I earn from qualifying purchases.</p>
           </div>
         }
+
+        <div class="more-info mb-4">
+          <span class="providers-label">More Info</span>
+          <div class="more-info-links">
+            @if (imdbUrl(); as url) {
+              <a class="btn btn-outline-secondary btn-sm" [href]="url" target="_blank" rel="noopener">IMDb</a>
+            }
+            @if (rottenTomatoesSearchUrl(); as url) {
+              <a class="btn btn-outline-secondary btn-sm" [href]="url" target="_blank" rel="noopener">Rotten Tomatoes</a>
+            }
+            @if (wikipediaSearchUrl(); as url) {
+              <a class="btn btn-outline-secondary btn-sm" [href]="url" target="_blank" rel="noopener">Wikipedia</a>
+            }
+          </div>
+        </div>
       </div>
     </div>
 

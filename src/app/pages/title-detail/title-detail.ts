@@ -108,12 +108,33 @@ export class TitleDetailPage {
       if (provider.region !== PROVIDER_REGION || provider.provider_type !== type) {
         return false;
       }
+      if (this.isRedundantWithCuratedLink(provider)) {
+        return false;
+      }
       if (seen.has(provider.provider_name)) {
         return false;
       }
       seen.add(provider.provider_name);
       return true;
     });
+  }
+
+  // TMDB lists channel/bundle variants of a provider ("Apple TV Amazon
+  // Channel", "Max Amazon Channel", etc.) as their own entries, all pointing
+  // at the same generic TMDB "where to watch" page - once we've curated a
+  // real direct link for the base provider (e.g. "Apple TV"), showing the
+  // variant too is just clutter: two buttons for the same service, only one
+  // of which actually goes anywhere specific. Drop the variant entirely
+  // rather than relabel it, since the real button is already right there.
+  private isRedundantWithCuratedLink(provider: WatchProvider): boolean {
+    const links = this.title()?.links ?? {};
+    if (links[provider.provider_name]) {
+      return false;
+    }
+
+    return Object.keys(links).some(
+      (baseName) => provider.provider_name !== baseName && provider.provider_name.startsWith(`${baseName} `),
+    );
   }
 
   hasAnyProviders(): boolean {

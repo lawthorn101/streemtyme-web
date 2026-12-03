@@ -1,5 +1,5 @@
 <div class="container py-4">
-  <div class="filter-bar d-flex flex-wrap align-items-center justify-content-center gap-2 mb-4">
+  <div class="filter-bar d-flex flex-wrap align-items-center justify-content-center gap-2 mb-2">
     <button
       type="button"
       class="btn btn-sm"
@@ -22,6 +22,31 @@
     }
   </div>
 
+  @if (providerOptions().length > 0) {
+    <div class="filter-bar d-flex flex-wrap align-items-center justify-content-center gap-2 mb-4">
+      <button
+        type="button"
+        class="btn btn-sm"
+        [class.btn-primary]="providerFilter() === 'all'"
+        [class.btn-outline-secondary]="providerFilter() !== 'all'"
+        (click)="setProviderFilter('all')"
+      >
+        All Services
+      </button>
+      @for (provider of providerOptions(); track provider) {
+        <button
+          type="button"
+          class="btn btn-sm"
+          [class.btn-primary]="providerFilter() === provider"
+          [class.btn-outline-secondary]="providerFilter() !== provider"
+          (click)="setProviderFilter(provider)"
+        >
+          {{ provider }}
+        </button>
+      }
+    </div>
+  }
+
   @if (loading()) {
     <p class="text-center">Loading your watchlist…</p>
   } @else if (error()) {
@@ -30,8 +55,14 @@
     <p class="text-center">
       @if (items().length === 0) {
         Nothing tracked yet — <a routerLink="/search">find something to watch</a>.
-      } @else {
+      } @else if (filter() === 'all' && providerFilter() === 'all') {
+        Nothing here yet.
+      } @else if (providerFilter() === 'all') {
         Nothing in "{{ filterLabel(filter()) }}" yet.
+      } @else if (filter() === 'all') {
+        Nothing on {{ providerFilter() }} yet.
+      } @else {
+        Nothing in "{{ filterLabel(filter()) }}" on {{ providerFilter() }} yet.
       }
     </p>
   }

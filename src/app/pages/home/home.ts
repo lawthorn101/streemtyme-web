@@ -1,9 +1,11 @@
 import { Component, computed, inject, signal } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { environment } from '../../../environments/environment';
+import { FilterProviders } from '../../core/services/filter-providers';
 import { WatchStatus, Watchlist, WatchlistItem } from '../../core/services/watchlist';
 
 type FilterOption = 'all' | WatchStatus;
+type ProviderFilterOption = 'all' | string;
 
 const STATUS_LABELS: Record<WatchStatus, string> = {
   plan_to_watch: 'Plan to Watch',
@@ -20,24 +22,32 @@ const STATUS_LABELS: Record<WatchStatus, string> = {
 })
 export class Home {
   private readonly watchlist = inject(Watchlist);
+  private readonly filterProviders = inject(FilterProviders);
   private readonly imageBaseUrl = environment.tmdbImageBaseUrl;
 
   readonly statusOptions: WatchStatus[] = ['plan_to_watch', 'watching', 'completed', 'dropped'];
 
   readonly items = signal<WatchlistItem[]>([]);
+  readonly providerOptions = signal<string[]>([]);
   readonly loading = signal(true);
   readonly error = signal<string | null>(null);
   readonly pendingId = signal<number | null>(null);
 
   readonly filter = signal<FilterOption>('all');
+  readonly providerFilter = signal<ProviderFilterOption>('all');
   readonly filteredItems = computed(() => {
     const filter = this.filter();
-    const items = this.items();
-    return filter === 'all' ? items : items.filter((item) => item.status === filter);
+    const providerFilter = this.providerFilter();
+    return this.items().filter((item) => {
+      const matchesStatus = filter === 'all' || item.status === filter;
+      const matchesProvider = providerFilter === 'all' || item.matched_providers.includes(providerFilter);
+      return matchesStatus && matchesProvider;
+    });
   });
 
   constructor() {
     this.loadWatchlist();
+    this.loadProviderOptions();
   }
 
   statusLabel(status: WatchStatus): string {
@@ -58,6 +68,10 @@ export class Home {
 
   setFilter(filter: FilterOption) {
     this.filter.set(filter);
+  }
+
+  setProviderFilter(provider: ProviderFilterOption) {
+    this.providerFilter.set(provider);
   }
 
   changeStatus(item: WatchlistItem, status: WatchStatus) {
@@ -107,6 +121,14 @@ export class Home {
         this.loading.set(false);
         this.error.set("Couldn't load your watchlist right now.");
       },
+    });
+  }
+
+  private loadProviderOptions() {
+    this.filterProviders.list().subscribe({
+      next: (providers) => this.providerOptions.set(providers.map((p) => p.name)),
+      // Non-fatal: the provider filter row just won't render if this fails.
+      error: () => this.providerOptions.set([]),
     });
   }
 }

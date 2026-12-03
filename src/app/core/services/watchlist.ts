@@ -22,6 +22,8 @@ export interface WatchlistItem {
   status: WatchStatus;
   is_favorite: boolean;
   title: Title;
+  /** Which curated streaming services (see FilterProviders) this title is available on. */
+  matched_providers: string[];
 }
 
 @Service()

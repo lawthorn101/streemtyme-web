@@ -127,6 +127,15 @@ export class TitleDetailPage {
       return null;
     }
 
+    // A manually curated exact product link (set via the amazon_url column,
+    // see scripts/set-amazon-url.py) beats the generic search fallback -
+    // still stamp our Associates tag on it in case whoever set it forgot.
+    if (title.amazon_url) {
+      const url = new URL(title.amazon_url);
+      url.searchParams.set('tag', this.amazonAssociateTag);
+      return url.toString();
+    }
+
     const query = this.displayYear() ? `${title.name} ${this.displayYear()}` : title.name;
     const params = new URLSearchParams({
       k: query,

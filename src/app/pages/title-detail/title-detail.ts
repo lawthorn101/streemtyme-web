@@ -1,0 +1,249 @@
+import { Component, computed, inject, signal } from '@angular/core';
+import { ActivatedRoute, RouterLink } from '@angular/router';
+import { forkJoin } from 'rxjs';
+import { environment } from '../../../environments/environment';
+import { EpisodeStatusService } from '../../core/services/episode-status';
+import { RatingService } from '../../core/services/rating';
+import { Episode, TitleDetail, Titles, WatchProvider } from '../../core/services/titles';
+import { WatchStatus, Watchlist } from '../../core/services/watchlist';
+import { BrandLogo } from '../../shared/brand-logo/brand-logo';
+
+const STATUS_LABELS: Record<WatchStatus, string> = {
+  plan_to_watch: 'Plan to Watch',
+  watching: 'Watching',
+  completed: 'Completed',
+  dropped: 'Dropped',
+};
+
+const PROVIDER_REGION = 'US';
+
+@Component({
+  imports: [RouterLink, BrandLogo],
+  selector: 'app-title-detail',
+  styleUrl: './title-detail.scss',
+  templateUrl: './title-detail.html',
+})
+export class TitleDetailPage {
+  private readonly route = inject(ActivatedRoute);
+  private readonly titles = inject(Titles);
+  private readonly watchlist = inject(Watchlist);
+  private readonly ratingService = inject(RatingService);
+  private readonly episodeStatus = inject(EpisodeStatusService);
+
+  private readonly posterBaseUrl = environment.tmdbImageBaseUrl;
+  private readonly backdropBaseUrl = environment.tmdbBackdropBaseUrl;
+  private readonly titleId: number;
+
+  readonly statusOptions: WatchStatus[] = ['plan_to_watch', 'watching', 'completed', 'dropped'];
+  readonly ratingOptions = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10];
+
+  readonly title = signal<TitleDetail | null>(null);
+  readonly loading = signal(true);
+  readonly error = signal<string | null>(null);
+
+  readonly status = signal<WatchStatus | null>(null);
+  readonly statusPending = signal(false);
+
+  readonly rating = signal<number | null>(null);
+  readonly ratingPending = signal(false);
+
+  readonly season = signal(1);
+  readonly episodes = signal<Episode[]>([]);
+  readonly episodesLoading = signal(false);
+  readonly watchedEpisodeIds = signal<ReadonlySet<number>>(new Set());
+  readonly pendingEpisodeId = signal<number | null>(null);
+
+  readonly seasonOptions = computed(() => {
+    const count = this.title()?.number_of_seasons ?? 0;
+    return Array.from({ length: count }, (_, i) => i + 1);
+  });
+
+  constructor() {
+    this.titleId = Number(this.route.snapshot.paramMap.get('id'));
+    this.load();
+  }
+
+  statusLabel(status: WatchStatus): string {
+    return STATUS_LABELS[status];
+  }
+
+  backdropUrl(): string | null {
+    const path = this.title()?.backdrop_path;
+    return path ? `${this.backdropBaseUrl}${path}` : null;
+  }
+
+  posterUrl(): string | null {
+    const path = this.title()?.poster_path;
+    return path ? `${this.posterBaseUrl}${path}` : null;
+  }
+
+  episodeStillUrl(episode: Episode): string | null {
+    return episode.still_path ? `${this.posterBaseUrl}${episode.still_path}` : null;
+  }
+
+  displayYear(): string {
+    const date = this.title()?.release_date;
+    return date ? date.slice(0, 4) : '';
+  }
+
+  providersByType(type: WatchProvider['provider_type']): WatchProvider[] {
+    const providers = this.title()?.watch_providers ?? [];
+    const seen = new Set<string>();
+
+    return providers.filter((provider) => {
+      if (provider.region !== PROVIDER_REGION || provider.provider_type !== type) {
+        return false;
+      }
+      if (seen.has(provider.provider_name)) {
+        return false;
+      }
+      seen.add(provider.provider_name);
+      return true;
+    });
+  }
+
+  hasAnyProviders(): boolean {
+    return (this.title()?.watch_providers ?? []).some((provider) => provider.region === PROVIDER_REGION);
+  }
+
+  changeStatus(status: WatchStatus) {
+    if (this.statusPending() || status === this.status()) {
+      return;
+    }
+
+    this.statusPending.set(true);
+    this.watchlist.updateStatus(this.titleId, status).subscribe({
+      next: () => {
+        this.statusPending.set(false);
+        this.status.set(status);
+      },
+      error: () => {
+        this.statusPending.set(false);
+        this.error.set("Couldn't update your status - try again.");
+      },
+    });
+  }
+
+  changeRating(rating: number) {
+    if (this.ratingPending()) {
+      return;
+    }
+
+    this.ratingPending.set(true);
+    this.ratingService.set(this.titleId, rating).subscribe({
+      next: () => {
+        this.ratingPending.set(false);
+        this.rating.set(rating);
+      },
+      error: () => {
+        this.ratingPending.set(false);
+        this.error.set("Couldn't save your rating - try again.");
+      },
+    });
+  }
+
+  clearRating() {
+    if (this.ratingPending() || this.rating() === null) {
+      return;
+    }
+
+    this.ratingPending.set(true);
+    this.ratingService.remove(this.titleId).subscribe({
+      next: () => {
+        this.ratingPending.set(false);
+        this.rating.set(null);
+      },
+      error: () => {
+        this.ratingPending.set(false);
+        this.error.set("Couldn't clear your rating - try again.");
+      },
+    });
+  }
+
+  selectSeason(season: number) {
+    if (season === this.season()) {
+      return;
+    }
+    this.season.set(season);
+    this.loadEpisodes(season);
+  }
+
+  toggleWatched(episode: Episode) {
+    if (this.pendingEpisodeId() === episode.id) {
+      return;
+    }
+
+    const currentlyWatched = this.watchedEpisodeIds().has(episode.id);
+    this.pendingEpisodeId.set(episode.id);
+
+    const request = currentlyWatched
+      ? this.episodeStatus.markUnwatched(episode.id)
+      : this.episodeStatus.markWatched(episode.id);
+
+    request.subscribe({
+      next: () => {
+        this.pendingEpisodeId.set(null);
+        this.watchedEpisodeIds.update((ids) => {
+          const next = new Set(ids);
+          currentlyWatched ? next.delete(episode.id) : next.add(episode.id);
+          return next;
+        });
+      },
+      error: () => {
+        this.pendingEpisodeId.set(null);
+        this.error.set("Couldn't update that episode - try again.");
+      },
+    });
+  }
+
+  private load() {
+    this.loading.set(true);
+    this.titles.get(this.titleId).subscribe({
+      next: (title) => {
+        this.loading.set(false);
+        this.title.set(title);
+        if (title.type === 'tv' && title.number_of_seasons) {
+          this.loadEpisodes(1);
+        }
+      },
+      error: () => {
+        this.loading.set(false);
+        this.error.set("Couldn't load this title.");
+      },
+    });
+
+    this.watchlist.getStatus(this.titleId).subscribe((result) => this.status.set(result?.status ?? null));
+    this.ratingService.get(this.titleId).subscribe((result) => this.rating.set(result?.rating ?? null));
+  }
+
+  private loadEpisodes(season: number) {
+    this.episodesLoading.set(true);
+    this.episodes.set([]);
+
+    this.titles.episodes(this.titleId, season).subscribe({
+      next: (episodes) => {
+        this.episodes.set(episodes);
+
+        if (episodes.length === 0) {
+          this.episodesLoading.set(false);
+          return;
+        }
+
+        forkJoin(episodes.map((episode) => this.episodeStatus.get(episode.id))).subscribe((states) => {
+          this.episodesLoading.set(false);
+          const watched = new Set<number>();
+          episodes.forEach((episode, i) => {
+            if (states[i].watched) {
+              watched.add(episode.id);
+            }
+          });
+          this.watchedEpisodeIds.set(watched);
+        });
+      },
+      error: () => {
+        this.episodesLoading.set(false);
+        this.error.set("Couldn't load episodes for that season.");
+      },
+    });
+  }
+}

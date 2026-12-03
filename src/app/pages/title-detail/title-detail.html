@@ -1,0 +1,172 @@
+@if (loading()) {
+  <div class="container py-4">
+    <p class="text-center">Loading…</p>
+  </div>
+} @else if (!title()) {
+  <div class="container py-4">
+    <p class="text-danger text-center">{{ error() ?? "Couldn't find that title." }}</p>
+    <p class="text-center"><a routerLink="/">Back home</a></p>
+  </div>
+} @else {
+  <div class="backdrop" [style.background-image]="backdropUrl() ? 'url(' + backdropUrl() + ')' : null"></div>
+
+  <div class="container py-4">
+    <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-4">
+      <app-brand-logo [height]="56" />
+      <a routerLink="/" class="btn btn-outline-secondary">Back</a>
+    </div>
+
+    @if (error()) {
+      <p class="text-danger text-center">{{ error() }}</p>
+    }
+
+    <div class="detail-layout">
+      <div class="poster">
+        @if (posterUrl(); as src) {
+          <img [src]="src" [alt]="title()!.name" />
+        } @else {
+          <div class="poster-placeholder">{{ title()!.name }}</div>
+        }
+      </div>
+
+      <div class="detail-info">
+        <h1 class="mb-1">{{ title()!.name }}</h1>
+        <p class="meta mb-3">
+          {{ title()!.type === 'tv' ? 'TV Series' : 'Movie' }}
+          @if (displayYear(); as year) {
+            · {{ year }}
+          }
+          @if (title()!.runtime; as runtime) {
+            · {{ runtime }} min
+          }
+          @if (title()!.avg_rating; as avg) {
+            · ★ {{ avg }} ({{ title()!.rating_count }})
+          }
+        </p>
+
+        @if (title()!.genres.length > 0) {
+          <p class="genres mb-3">{{ title()!.genres.join(' · ') }}</p>
+        }
+
+        @if (title()!.overview) {
+          <p class="overview mb-4">{{ title()!.overview }}</p>
+        }
+
+        <div class="controls mb-4">
+          <div class="control-group">
+            <label class="form-label">Your status</label>
+            <select
+              class="form-select"
+              [disabled]="statusPending()"
+              (change)="changeStatus($any($event.target).value)"
+            >
+              <option [value]="null" [selected]="status() === null" disabled>Not tracked</option>
+              @for (option of statusOptions; track option) {
+                <option [value]="option" [selected]="option === status()">{{ statusLabel(option) }}</option>
+              }
+            </select>
+          </div>
+
+          <div class="control-group">
+            <label class="form-label">Your rating</label>
+            <div class="d-flex align-items-center gap-2">
+              <select
+                class="form-select"
+                [disabled]="ratingPending()"
+                (change)="changeRating(+$any($event.target).value)"
+              >
+                <option [value]="null" [selected]="rating() === null" disabled>Not rated</option>
+                @for (option of ratingOptions; track option) {
+                  <option [value]="option" [selected]="option === rating()">{{ option }} / 10</option>
+                }
+              </select>
+              @if (rating() !== null) {
+                <button
+                  type="button"
+                  class="btn btn-sm btn-outline-secondary"
+                  [disabled]="ratingPending()"
+                  (click)="clearRating()"
+                >
+                  Clear
+                </button>
+              }
+            </div>
+          </div>
+        </div>
+
+        @if (hasAnyProviders()) {
+          <div class="providers mb-4">
+            @if (providersByType('flatrate'); as streaming) {
+              @if (streaming.length > 0) {
+                <p class="providers-row"><span class="providers-label">Stream:</span> {{ streaming.at(0)?.provider_name }}
+                  @for (provider of streaming.slice(1); track provider.id) {, {{ provider.provider_name }}}
+                </p>
+              }
+            }
+            @if (providersByType('rent'); as rentals) {
+              @if (rentals.length > 0) {
+                <p class="providers-row"><span class="providers-label">Rent:</span> {{ rentals.at(0)?.provider_name }}
+                  @for (provider of rentals.slice(1); track provider.id) {, {{ provider.provider_name }}}
+                </p>
+              }
+            }
+            @if (providersByType('buy'); as purchases) {
+              @if (purchases.length > 0) {
+                <p class="providers-row"><span class="providers-label">Buy:</span> {{ purchases.at(0)?.provider_name }}
+                  @for (provider of purchases.slice(1); track provider.id) {, {{ provider.provider_name }}}
+                </p>
+              }
+            }
+          </div>
+        }
+      </div>
+    </div>
+
+    @if (title()!.type === 'tv' && seasonOptions().length > 0) {
+      <div class="episodes mt-4">
+        <div class="d-flex flex-wrap align-items-center gap-2 mb-3">
+          <label class="form-label mb-0">Season</label>
+          <select class="form-select season-select" (change)="selectSeason(+$any($event.target).value)">
+            @for (option of seasonOptions(); track option) {
+              <option [value]="option" [selected]="option === season()">{{ option }}</option>
+            }
+          </select>
+        </div>
+
+        @if (episodesLoading()) {
+          <p class="text-center">Loading episodes…</p>
+        } @else {
+          <div class="episode-list">
+            @for (episode of episodes(); track episode.id) {
+              <div class="episode-row" [class.watched]="watchedEpisodeIds().has(episode.id)">
+                <div class="episode-still">
+                  @if (episodeStillUrl(episode); as src) {
+                    <img [src]="src" [alt]="episode.name" loading="lazy" />
+                  }
+                </div>
+                <div class="episode-body">
+                  <p class="episode-title mb-0">
+                    {{ episode.episode_number }}. {{ episode.name }}
+                  </p>
+                  @if (episode.overview) {
+                    <p class="episode-overview mb-0">{{ episode.overview }}</p>
+                  }
+                </div>
+                <button
+                  type="button"
+                  class="btn btn-sm"
+                  [class.btn-success]="watchedEpisodeIds().has(episode.id)"
+                  [class.btn-outline-secondary]="!watchedEpisodeIds().has(episode.id)"
+                  [disabled]="pendingEpisodeId() === episode.id"
+                  (click)="toggleWatched(episode)"
+                >
+                  {{ watchedEpisodeIds().has(episode.id) ? 'Watched ✓' : 'Mark watched' }}
+                </button>
+              </div>
+            }
+          </div>
+        }
+      </div>
+    }
+  </div>
+}

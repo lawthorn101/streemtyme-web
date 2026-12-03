@@ -57,11 +57,13 @@
       @for (item of filteredItems(); track item.id) {
         <div class="result-card">
           <div class="poster">
-            @if (posterUrl(item); as src) {
-              <img [src]="src" [alt]="item.title.name" loading="lazy" />
-            } @else {
-              <div class="poster-placeholder">{{ item.title.name }}</div>
-            }
+            <a [routerLink]="['/titles', item.title_id]" class="poster-link">
+              @if (posterUrl(item); as src) {
+                <img [src]="src" [alt]="item.title.name" loading="lazy" />
+              } @else {
+                <div class="poster-placeholder">{{ item.title.name }}</div>
+              }
+            </a>
             <span class="media-type-badge">{{ item.title.type === 'tv' ? 'TV' : 'Movie' }}</span>
             <button
               type="button"
@@ -73,7 +75,7 @@
               ✕
             </button>
           </div>
-          <p class="result-title mb-0">{{ item.title.name }}</p>
+          <a [routerLink]="['/titles', item.title_id]" class="result-title mb-0">{{ item.title.name }}</a>
           @if (displayYear(item); as year) {
             <p class="result-year mb-0">{{ year }}</p>
           }

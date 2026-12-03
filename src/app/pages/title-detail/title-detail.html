@@ -11,6 +11,8 @@
   <div class="backdrop" [style.background-image]="backdropUrl() ? 'url(' + backdropUrl() + ')' : null"></div>
 
   <div class="container py-4">
+    <button type="button" class="btn btn-link back-link p-0 mb-3" (click)="goBack()">← Back</button>
+
     @if (error()) {
       <p class="text-danger text-center">{{ error() }}</p>
     }

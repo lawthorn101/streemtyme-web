@@ -1,5 +1,6 @@
+import { Location } from '@angular/common';
 import { Component, computed, inject, signal } from '@angular/core';
-import { ActivatedRoute, RouterLink } from '@angular/router';
+import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { forkJoin } from 'rxjs';
 import { environment } from '../../../environments/environment';
 import { EpisodeStatusService } from '../../core/services/episode-status';
@@ -24,6 +25,8 @@ const PROVIDER_REGION = 'US';
 })
 export class TitleDetailPage {
   private readonly route = inject(ActivatedRoute);
+  private readonly router = inject(Router);
+  private readonly location = inject(Location);
   private readonly titles = inject(Titles);
   private readonly watchlist = inject(Watchlist);
   private readonly ratingService = inject(RatingService);
@@ -62,6 +65,16 @@ export class TitleDetailPage {
   constructor() {
     this.titleId = Number(this.route.snapshot.paramMap.get('id'));
     this.load();
+  }
+
+  // Landing here directly (bookmark, shared link, refresh) leaves no SPA
+  // history to go back to - fall back home instead of leaving the app.
+  goBack(): void {
+    if (window.history.length > 1) {
+      this.location.back();
+    } else {
+      this.router.navigate(['/']);
+    }
   }
 
   statusLabel(status: WatchStatus): string {

@@ -25,6 +25,19 @@
   position: relative;
 }
 
+.back-link {
+  color: #fff;
+  text-shadow: 0 1px 3px rgba(0, 0, 0, 0.6);
+  text-decoration: none;
+  font-weight: 600;
+
+  &:hover,
+  &:focus {
+    color: #fff;
+    text-decoration: underline;
+  }
+}
+
 .detail-layout {
   display: flex;
   gap: 1.5rem;

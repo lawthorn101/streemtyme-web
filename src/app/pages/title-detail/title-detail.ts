@@ -6,7 +6,6 @@ import { EpisodeStatusService } from '../../core/services/episode-status';
 import { RatingService } from '../../core/services/rating';
 import { Episode, TitleDetail, Titles, WatchProvider } from '../../core/services/titles';
 import { WatchStatus, Watchlist } from '../../core/services/watchlist';
-import { BrandLogo } from '../../shared/brand-logo/brand-logo';
 
 const STATUS_LABELS: Record<WatchStatus, string> = {
   plan_to_watch: 'Plan to Watch',
@@ -18,7 +17,7 @@ const STATUS_LABELS: Record<WatchStatus, string> = {
 const PROVIDER_REGION = 'US';
 
 @Component({
-  imports: [RouterLink, BrandLogo],
+  imports: [RouterLink],
   selector: 'app-title-detail',
   styleUrl: './title-detail.scss',
   templateUrl: './title-detail.html',

@@ -1,0 +1,24 @@
+<header class="app-header">
+  <div class="container d-flex flex-wrap align-items-center gap-3 py-2">
+    <a routerLink="/" class="brand-link">
+      <app-brand-logo [height]="48" />
+    </a>
+
+    <nav class="nav-links d-flex gap-3">
+      <a routerLink="/" routerLinkActive="active" [routerLinkActiveOptions]="{ exact: true }">Watchlist</a>
+      <a routerLink="/search" routerLinkActive="active">Search</a>
+    </nav>
+
+    <div class="d-flex align-items-center gap-2 ms-auto">
+      <app-theme-toggle />
+      @if (user(); as u) {
+        <span class="user-email d-none d-sm-inline">{{ u.email }}</span>
+      }
+      <button type="button" class="btn btn-outline-secondary btn-sm" (click)="logout()">Log out</button>
+    </div>
+  </div>
+</header>
+
+<main>
+  <router-outlet />
+</main>

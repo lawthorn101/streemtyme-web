@@ -1,17 +1,16 @@
 import { Component, computed, inject, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormControl, ReactiveFormsModule } from '@angular/forms';
-import { Router, RouterLink } from '@angular/router';
+import { Router } from '@angular/router';
 import { EMPTY, catchError, debounceTime, distinctUntilChanged, map, of, switchMap, tap } from 'rxjs';
 import { environment } from '../../../environments/environment';
 import { SearchResult, Titles } from '../../core/services/titles';
 import { Watchlist } from '../../core/services/watchlist';
-import { BrandLogo } from '../../shared/brand-logo/brand-logo';
 
 type SortOption = 'relevance' | 'title-asc' | 'title-desc' | 'year-desc' | 'year-asc';
 
 @Component({
-  imports: [ReactiveFormsModule, RouterLink, BrandLogo],
+  imports: [ReactiveFormsModule],
   selector: 'app-search',
   styleUrl: './search.scss',
   templateUrl: './search.html',

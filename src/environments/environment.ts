@@ -12,4 +12,7 @@ export const environment = {
   // comes from the authorized-origins allowlist in Google Cloud Console,
   // not from hiding this value). Placeholder until the real one is created.
   googleClientId: '308483464137-6q1s6e1ov73jdggs46979uiult9335kb.apps.googleusercontent.com',
+  // Amazon Associates tracking ID - public by design, it's meant to sit in
+  // the URL bar of every outgoing link, not a secret.
+  amazonAssociateTag: 'streemtyme-20',
 };

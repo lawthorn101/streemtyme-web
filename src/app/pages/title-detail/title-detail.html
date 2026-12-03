@@ -165,6 +165,15 @@
             }
           </div>
         }
+
+        @if (amazonSearchUrl(); as amazonUrl) {
+          <div class="amazon-link mb-4">
+            <a class="btn btn-outline-secondary btn-sm" [href]="amazonUrl" target="_blank" rel="noopener sponsored">
+              Find on Amazon
+            </a>
+            <p class="amazon-disclosure mb-0">As an Amazon Associate I earn from qualifying purchases.</p>
+          </div>
+        }
       </div>
     </div>
 

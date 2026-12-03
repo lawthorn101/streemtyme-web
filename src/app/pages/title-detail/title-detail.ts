@@ -32,6 +32,7 @@ export class TitleDetailPage {
   private readonly posterBaseUrl = environment.tmdbImageBaseUrl;
   private readonly backdropBaseUrl = environment.tmdbBackdropBaseUrl;
   private readonly providerLogoBaseUrl = environment.tmdbProviderLogoBaseUrl;
+  private readonly amazonAssociateTag = environment.amazonAssociateTag;
   private readonly titleId: number;
 
   readonly statusOptions: WatchStatus[] = ['plan_to_watch', 'watching', 'completed', 'dropped'];
@@ -115,6 +116,25 @@ export class TitleDetailPage {
   // out. See TitleSyncService::syncWatchProviders on the backend.
   watchLink(): string | null {
     return (this.title()?.watch_providers ?? []).find((provider) => provider.region === PROVIDER_REGION)?.link ?? null;
+  }
+
+  // Not tied to TMDB's watch-provider data at all - this is a plain Amazon
+  // search by title name, tagged with our own Associates id, shown for every
+  // title regardless of whether Amazon is actually listed as a provider.
+  amazonSearchUrl(): string | null {
+    const title = this.title();
+    if (!title) {
+      return null;
+    }
+
+    const query = this.displayYear() ? `${title.name} ${this.displayYear()}` : title.name;
+    const params = new URLSearchParams({
+      k: query,
+      i: 'instant-video',
+      tag: this.amazonAssociateTag,
+    });
+
+    return `https://www.amazon.com/s?${params.toString()}`;
   }
 
   changeStatus(status: WatchStatus) {

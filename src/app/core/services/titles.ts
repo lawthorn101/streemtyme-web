@@ -34,6 +34,7 @@ export interface WatchProvider {
 export interface TitleDetail {
   id: number;
   tmdb_id: number;
+  imdb_id: string | null;
   type: MediaType;
   name: string;
   overview: string | null;

@@ -146,6 +146,12 @@
   opacity: 0.65;
 }
 
+.more-info-links {
+  display: inline-flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+
 .season-select {
   max-width: 100px;
 }

@@ -6,6 +6,8 @@ export const environment = {
   tmdbImageBaseUrl: 'https://image.tmdb.org/t/p/w342',
   // Wider size for the title detail page's backdrop banner.
   tmdbBackdropBaseUrl: 'https://image.tmdb.org/t/p/w1280',
+  // Small square size for streaming-provider logos (Netflix, Hulu, etc.).
+  tmdbProviderLogoBaseUrl: 'https://image.tmdb.org/t/p/w92',
   // Google OAuth web client ID (public by design - not a secret; security
   // comes from the authorized-origins allowlist in Google Cloud Console,
   // not from hiding this value). Placeholder until the real one is created.

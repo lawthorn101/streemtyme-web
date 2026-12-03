@@ -11,7 +11,7 @@
   <div class="backdrop" [style.background-image]="backdropUrl() ? 'url(' + backdropUrl() + ')' : null"></div>
 
   <div class="container py-4">
-    <button type="button" class="btn btn-link back-link p-0 mb-3" (click)="goBack()">← Back</button>
+    <button type="button" class="btn back-link mb-3" (click)="goBack()">← Back</button>
 
     @if (error()) {
       <p class="text-danger text-center">{{ error() }}</p>
@@ -27,8 +27,8 @@
       </div>
 
       <div class="detail-info">
-        <h1 class="mb-1">{{ title()!.name }}</h1>
-        <p class="meta mb-3">
+        <h1 class="hero-text mb-1">{{ title()!.name }}</h1>
+        <p class="meta hero-text mb-3">
           {{ title()!.type === 'tv' ? 'TV Series' : 'Movie' }}
           @if (displayYear(); as year) {
             · {{ year }}
@@ -115,6 +115,7 @@
                     @for (provider of streaming; track provider.id) {
                       <a
                         class="provider-logo"
+                        [class.provider-logo--tmdb]="isTmdbFallbackLogo(provider)"
                         [attr.href]="providerHref(provider)"
                         target="_blank"
                         rel="noopener"
@@ -139,6 +140,7 @@
                     @for (provider of rentals; track provider.id) {
                       <a
                         class="provider-logo"
+                        [class.provider-logo--tmdb]="isTmdbFallbackLogo(provider)"
                         [attr.href]="providerHref(provider)"
                         target="_blank"
                         rel="noopener"
@@ -163,6 +165,7 @@
                     @for (provider of purchases; track provider.id) {
                       <a
                         class="provider-logo"
+                        [class.provider-logo--tmdb]="isTmdbFallbackLogo(provider)"
                         [attr.href]="providerHref(provider)"
                         target="_blank"
                         rel="noopener"

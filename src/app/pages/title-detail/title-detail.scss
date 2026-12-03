@@ -17,8 +17,19 @@
     content: '';
     position: absolute;
     inset: 0;
-    background: linear-gradient(to bottom, rgba(0, 0, 0, 0.35), var(--background-color) 95%);
+    // Darkened from 0.35 - a bright backdrop image could wash out the title
+    // text below enough to make it hard to read (see .hero-text).
+    background: linear-gradient(to bottom, rgba(0, 0, 0, 0.6), var(--background-color) 95%);
   }
+}
+
+// Title/meta/genres sit over the backdrop image, whose brightness varies per
+// title - fixed white + shadow (rather than the theme's own heading color)
+// keeps them legible regardless of what's behind them, same treatment as
+// .back-link above.
+.hero-text {
+  color: #fff;
+  text-shadow: 0 1px 4px rgba(0, 0, 0, 0.8);
 }
 
 .container {
@@ -26,15 +37,21 @@
 }
 
 .back-link {
+  display: inline-block;
+  padding: 0.35rem 0.9rem;
+  border-radius: 0.4rem;
+  background-color: #000;
+  border: 1px solid silver;
   color: #fff;
-  text-shadow: 0 1px 3px rgba(0, 0, 0, 0.6);
-  text-decoration: none;
   font-weight: 600;
+  text-decoration: none;
 
   &:hover,
   &:focus {
+    background-color: #1a1a1a;
+    border-color: #fff;
     color: #fff;
-    text-decoration: underline;
+    text-decoration: none;
   }
 }
 
@@ -151,6 +168,19 @@
 
   &:hover {
     border-color: var(--accent-color);
+  }
+}
+
+// TMDB's own logo (shown instead of a misleading Netflix-branded one on an
+// ad-tier variant, see isTmdbFallbackLogo) is a wide wordmark, not a square
+// icon - a 36x36 box crops it to an unrecognizable sliver. Widen the box and
+// switch to contain so the whole logo shows, letterboxed, instead of cropped.
+.provider-logo--tmdb {
+  width: 72px;
+
+  img {
+    object-fit: contain;
+    padding: 0.3rem 0.35rem;
   }
 }
 

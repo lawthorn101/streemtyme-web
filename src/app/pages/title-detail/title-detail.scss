@@ -87,6 +87,20 @@
   max-width: 60ch;
 }
 
+.external-ratings {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem 1rem;
+  font-size: 0.95rem;
+  opacity: 0.85;
+
+  span:not(:last-child)::after {
+    content: '·';
+    margin-left: 1rem;
+    opacity: 0.6;
+  }
+}
+
 .controls {
   display: flex;
   flex-wrap: wrap;

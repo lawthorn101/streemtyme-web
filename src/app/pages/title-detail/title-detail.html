@@ -45,6 +45,20 @@
           <p class="genres mb-3">{{ title()!.genres.join(' · ') }}</p>
         }
 
+        @if (title()!.imdb_rating || title()!.rotten_tomatoes_rating || title()!.metascore) {
+          <p class="external-ratings mb-3">
+            @if (title()!.imdb_rating; as rating) {
+              <span>IMDb {{ rating }}/10</span>
+            }
+            @if (title()!.rotten_tomatoes_rating; as rating) {
+              <span>Rotten Tomatoes {{ rating }}</span>
+            }
+            @if (title()!.metascore; as score) {
+              <span>Metascore {{ score }}</span>
+            }
+          </p>
+        }
+
         @if (title()!.overview) {
           <p class="overview mb-4">{{ title()!.overview }}</p>
         }

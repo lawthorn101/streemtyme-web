@@ -1,6 +1,6 @@
 import { Service, inject } from '@angular/core';
-import { HttpClient } from '@angular/common/http';
-import { switchMap } from 'rxjs';
+import { HttpClient, HttpErrorResponse } from '@angular/common/http';
+import { catchError, of, switchMap, throwError } from 'rxjs';
 import { environment } from '../../../environments/environment';
 import { Auth } from './auth';
 import { MediaType } from './titles';
@@ -39,12 +39,26 @@ export class Watchlist {
     );
   }
 
+  /** The active profile's status for one title, or null if it isn't tracked. */
+  getStatus(titleId: number) {
+    return this.auth.ensureProfileToken().pipe(
+      switchMap(() =>
+        this.http.get<{ status: WatchStatus; is_favorite: boolean }>(`${environment.apiBaseUrl}/titles/${titleId}/status`),
+      ),
+      catchError((error: HttpErrorResponse) => (error.status === 404 ? of(null) : throwError(() => error))),
+    );
+  }
+
   updateStatus(titleId: number, status: WatchStatus) {
-    return this.http.put(`${environment.apiBaseUrl}/titles/${titleId}/status`, { status });
+    return this.auth
+      .ensureProfileToken()
+      .pipe(switchMap(() => this.http.put(`${environment.apiBaseUrl}/titles/${titleId}/status`, { status })));
   }
 
   remove(titleId: number) {
-    return this.http.delete(`${environment.apiBaseUrl}/titles/${titleId}/status`);
+    return this.auth
+      .ensureProfileToken()
+      .pipe(switchMap(() => this.http.delete(`${environment.apiBaseUrl}/titles/${titleId}/status`)));
   }
 
   /**

@@ -60,15 +60,28 @@
     <div class="results-grid">
       @for (result of sortedResults(); track resultKey(result)) {
         <div class="result-card">
-          <div class="poster">
+          <button
+            type="button"
+            class="poster poster-button"
+            [disabled]="openingKey() === resultKey(result)"
+            (click)="openTitle(result)"
+            title="View details"
+          >
             @if (posterUrl(result); as src) {
               <img [src]="src" [alt]="displayTitle(result)" loading="lazy" />
             } @else {
               <div class="poster-placeholder">{{ displayTitle(result) }}</div>
             }
             <span class="media-type-badge">{{ result.media_type === 'tv' ? 'TV' : 'Movie' }}</span>
-          </div>
-          <p class="result-title mb-0">{{ displayTitle(result) }}</p>
+          </button>
+          <button
+            type="button"
+            class="result-title result-title-button mb-0"
+            [disabled]="openingKey() === resultKey(result)"
+            (click)="openTitle(result)"
+          >
+            {{ displayTitle(result) }}
+          </button>
           @if (displayYear(result); as year) {
             <p class="result-year mb-0">{{ year }}</p>
           }

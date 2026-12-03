@@ -118,6 +118,13 @@ export class TitleDetailPage {
     return (this.title()?.watch_providers ?? []).find((provider) => provider.region === PROVIDER_REGION)?.link ?? null;
   }
 
+  // A manually curated deep link (title.links, see scripts/set-title-link.py
+  // on the backend) beats the generic TMDB "where to watch" page for that
+  // provider's logo button, when we have one.
+  providerHref(provider: WatchProvider): string | null {
+    return this.title()?.links?.[provider.provider_name] ?? this.watchLink();
+  }
+
   // Not tied to TMDB's watch-provider data at all - this is a plain Amazon
   // search by title name, tagged with our own Associates id, shown for every
   // title regardless of whether Amazon is actually listed as a provider.
@@ -127,11 +134,12 @@ export class TitleDetailPage {
       return null;
     }
 
-    // A manually curated exact product link (set via the amazon_url column,
-    // see scripts/set-amazon-url.py) beats the generic search fallback -
-    // still stamp our Associates tag on it in case whoever set it forgot.
-    if (title.amazon_url) {
-      const url = new URL(title.amazon_url);
+    // A manually curated exact product link (set via title.links.Amazon, see
+    // scripts/set-title-link.py) beats the generic search fallback - still
+    // stamp our Associates tag on it in case whoever set it forgot.
+    const curated = title.links?.['Amazon'];
+    if (curated) {
+      const url = new URL(curated);
       url.searchParams.set('tag', this.amazonAssociateTag);
       return url.toString();
     }

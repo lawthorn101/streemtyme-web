@@ -46,7 +46,7 @@ export interface TitleDetail {
   runtime: number | null;
   avg_rating: string | null;
   rating_count: number;
-  amazon_url: string | null;
+  links: Record<string, string>;
   watch_providers: WatchProvider[];
 }
 

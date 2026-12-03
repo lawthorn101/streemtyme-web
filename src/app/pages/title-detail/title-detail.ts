@@ -146,10 +146,19 @@ export class TitleDetailPage {
   // Standard with Ads") reads as if that's a real, verified link, when it's
   // really just TMDB's generic watch page. Name what it actually is instead.
   // Every one of these links opens target="_blank", so the label always
-  // warns of that context change too.
+  // warns of that context change too - the real Netflix link specifically
+  // deep-links into the Netflix app on mobile instead (confirmed working),
+  // so its wording covers both outcomes rather than just "a new tab".
   providerAccessibleLabel(provider: WatchProvider): string {
-    const label = this.isTmdbFallbackLogo(provider) ? 'View this title on The Movie Database' : provider.provider_name;
-    return `${label} (opens in new tab)`;
+    if (this.isTmdbFallbackLogo(provider)) {
+      return 'View this title on The Movie Database (opens in new tab)';
+    }
+
+    if (provider.provider_name === 'Netflix') {
+      return 'Netflix (opens in Netflix or a new tab)';
+    }
+
+    return `${provider.provider_name} (opens in new tab)`;
   }
 
   // TMDB gives one "where to watch" link per region, not per provider - every

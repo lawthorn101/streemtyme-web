@@ -14,6 +14,40 @@
     />
   </div>
 
+  @if (results().length > 0) {
+    <div class="sort-bar d-flex align-items-center justify-content-end gap-2 mb-3">
+      <span class="sort-label">Sort by:</span>
+      <button
+        type="button"
+        class="btn btn-sm"
+        [class.btn-primary]="sortBy() === 'title-asc' || sortBy() === 'title-desc'"
+        [class.btn-outline-secondary]="sortBy() !== 'title-asc' && sortBy() !== 'title-desc'"
+        (click)="toggleSort('title')"
+      >
+        Title
+        @if (sortBy() === 'title-asc') {
+          ↑
+        } @else if (sortBy() === 'title-desc') {
+          ↓
+        }
+      </button>
+      <button
+        type="button"
+        class="btn btn-sm"
+        [class.btn-primary]="sortBy() === 'year-asc' || sortBy() === 'year-desc'"
+        [class.btn-outline-secondary]="sortBy() !== 'year-asc' && sortBy() !== 'year-desc'"
+        (click)="toggleSort('year')"
+      >
+        Year
+        @if (sortBy() === 'year-desc') {
+          ↓
+        } @else if (sortBy() === 'year-asc') {
+          ↑
+        }
+      </button>
+    </div>
+  }
+
   @if (loading()) {
     <p class="text-center">Searching…</p>
   } @else if (error()) {
@@ -24,7 +58,7 @@
 
   @if (results().length > 0) {
     <div class="results-grid">
-      @for (result of results(); track result.id + result.media_type) {
+      @for (result of sortedResults(); track resultKey(result)) {
         <div class="result-card">
           <div class="poster">
             @if (posterUrl(result); as src) {
@@ -38,6 +72,22 @@
           @if (displayYear(result); as year) {
             <p class="result-year mb-0">{{ year }}</p>
           }
+          <button
+            type="button"
+            class="btn btn-sm mt-1"
+            [class.btn-success]="addedKeys().has(resultKey(result))"
+            [class.btn-outline-primary]="!addedKeys().has(resultKey(result))"
+            [disabled]="pendingKey() === resultKey(result) || addedKeys().has(resultKey(result))"
+            (click)="addToWatchlist(result)"
+          >
+            @if (addedKeys().has(resultKey(result))) {
+              Added ✓
+            } @else if (pendingKey() === resultKey(result)) {
+              Adding…
+            } @else {
+              Add to Watchlist
+            }
+          </button>
         </div>
       }
     </div>

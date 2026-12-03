@@ -3,6 +3,11 @@
   margin: 0 auto;
 }
 
+.sort-label {
+  font-size: 0.85rem;
+  opacity: 0.75;
+}
+
 .results-grid {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));

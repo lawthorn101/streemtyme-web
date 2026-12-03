@@ -1,0 +1,33 @@
+import { Service, inject } from '@angular/core';
+import { HttpClient } from '@angular/common/http';
+import { switchMap } from 'rxjs';
+import { environment } from '../../../environments/environment';
+import { Auth } from './auth';
+import { MediaType } from './titles';
+
+interface Title {
+  id: number;
+  tmdb_id: number;
+  type: MediaType;
+}
+
+@Service()
+export class Watchlist {
+  private readonly http = inject(HttpClient);
+  private readonly auth = inject(Auth);
+
+  /**
+   * Imports the title from TMDB into our catalog (idempotent - a no-op if
+   * it's already cached) and marks it "plan to watch" on the caller's
+   * default profile, minting a profile-scoped token first if this is the
+   * first tracking action taken yet.
+   */
+  addToWatchlist(tmdbId: number, type: MediaType) {
+    return this.auth.ensureProfileToken().pipe(
+      switchMap(() => this.http.post<Title>(`${environment.apiBaseUrl}/titles`, { tmdb_id: tmdbId, type })),
+      switchMap((title) =>
+        this.http.put(`${environment.apiBaseUrl}/titles/${title.id}/status`, { status: 'plan_to_watch' }),
+      ),
+    );
+  }
+}

@@ -1,11 +1,14 @@
-import { Component, inject, signal } from '@angular/core';
+import { Component, computed, inject, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormControl, ReactiveFormsModule } from '@angular/forms';
 import { RouterLink } from '@angular/router';
 import { EMPTY, catchError, debounceTime, distinctUntilChanged, map, of, switchMap, tap } from 'rxjs';
 import { environment } from '../../../environments/environment';
 import { SearchResult, Titles } from '../../core/services/titles';
+import { Watchlist } from '../../core/services/watchlist';
 import { BrandLogo } from '../../shared/brand-logo/brand-logo';
+
+type SortOption = 'relevance' | 'title-asc' | 'title-desc' | 'year-desc' | 'year-asc';
 
 @Component({
   imports: [ReactiveFormsModule, RouterLink, BrandLogo],
@@ -15,6 +18,7 @@ import { BrandLogo } from '../../shared/brand-logo/brand-logo';
 })
 export class Search {
   private readonly titles = inject(Titles);
+  private readonly watchlist = inject(Watchlist);
   private readonly imageBaseUrl = environment.tmdbImageBaseUrl;
 
   readonly query = new FormControl('', { nonNullable: true });
@@ -22,6 +26,12 @@ export class Search {
   readonly loading = signal(false);
   readonly error = signal<string | null>(null);
   readonly hasSearched = signal(false);
+
+  readonly sortBy = signal<SortOption>('relevance');
+  readonly sortedResults = computed(() => this.sortResults(this.results(), this.sortBy()));
+
+  readonly pendingKey = signal<string | null>(null);
+  readonly addedKeys = signal<ReadonlySet<string>>(new Set());
 
   constructor() {
     this.query.valueChanges
@@ -73,5 +83,74 @@ export class Search {
 
   posterUrl(result: SearchResult): string | null {
     return result.poster_path ? `${this.imageBaseUrl}${result.poster_path}` : null;
+  }
+
+  resultKey(result: SearchResult): string {
+    return `${result.media_type}:${result.id}`;
+  }
+
+  toggleSort(field: 'title' | 'year') {
+    const current = this.sortBy();
+
+    if (field === 'title') {
+      this.sortBy.set(current === 'title-asc' ? 'title-desc' : 'title-asc');
+    } else {
+      // Defaults to newest-first, which is the more common thing to want.
+      this.sortBy.set(current === 'year-desc' ? 'year-asc' : 'year-desc');
+    }
+  }
+
+  addToWatchlist(result: SearchResult) {
+    const key = this.resultKey(result);
+
+    if (this.pendingKey() === key || this.addedKeys().has(key)) {
+      return;
+    }
+
+    this.pendingKey.set(key);
+    this.error.set(null);
+
+    this.watchlist.addToWatchlist(result.id, result.media_type).subscribe({
+      next: () => {
+        this.pendingKey.set(null);
+        this.addedKeys.update((keys) => new Set(keys).add(key));
+      },
+      error: () => {
+        this.pendingKey.set(null);
+        this.error.set("Couldn't add that to your watchlist. Try again.");
+      },
+    });
+  }
+
+  private sortResults(results: SearchResult[], sort: SortOption): SearchResult[] {
+    if (sort === 'relevance') {
+      return results;
+    }
+
+    const sorted = [...results];
+
+    if (sort === 'title-asc' || sort === 'title-desc') {
+      sorted.sort((a, b) =>
+        this.displayTitle(a).localeCompare(this.displayTitle(b), undefined, { numeric: true, sensitivity: 'base' }),
+      );
+      return sort === 'title-desc' ? sorted.reverse() : sorted;
+    }
+
+    // year-asc / year-desc - results with no known year stay pinned to the
+    // end either way, so the direction is baked into the comparator instead
+    // of sorting once and reversing (which would also flip their position).
+    sorted.sort((a, b) => {
+      const yearA = this.displayYear(a);
+      const yearB = this.displayYear(b);
+
+      if (!yearA && !yearB) return 0;
+      if (!yearA) return 1;
+      if (!yearB) return -1;
+
+      const diff = Number(yearA) - Number(yearB);
+      return sort === 'year-desc' ? -diff : diff;
+    });
+
+    return sorted;
   }
 }

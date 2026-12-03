@@ -120,7 +120,17 @@ export class TitleDetailPage {
     return (this.title()?.watch_providers ?? []).some((provider) => provider.region === PROVIDER_REGION);
   }
 
+  // TMDB lists ad-tier variants ("Netflix Standard with Ads", etc.) as their
+  // own provider entries with their own Netflix-branded logo, even though we
+  // only ever have a curated direct link for the plain "Netflix" entry (see
+  // providerHref below) - showing that logo on a variant makes it look like
+  // a verified direct link when it's really just TMDB's generic watch page.
+  // Swap in the TMDB logo instead to be honest about what the link actually is.
   providerLogoUrl(provider: WatchProvider): string | null {
+    if (provider.provider_name.startsWith('Netflix') && provider.provider_name !== 'Netflix') {
+      return '/tmdb_org.svg';
+    }
+
     return provider.provider_logo_path ? `${this.providerLogoBaseUrl}${provider.provider_logo_path}` : null;
   }
 
@@ -165,6 +175,38 @@ export class TitleDetailPage {
     });
 
     return `https://www.amazon.com/s?${params.toString()}`;
+  }
+
+  // Real IMDb page when we have the id (TMDB-sourced, see
+  // TitleSyncService::findOrFetchTitle on the backend); otherwise IMDb's own
+  // search page - just a plain outbound link either way, never scraped.
+  imdbUrl(): string | null {
+    const title = this.title();
+    if (!title) {
+      return null;
+    }
+
+    return title.imdb_id
+      ? `https://www.imdb.com/title/${title.imdb_id}/`
+      : `https://www.imdb.com/find/?q=${encodeURIComponent(title.name)}`;
+  }
+
+  // Rotten Tomatoes and Wikipedia don't expose a TMDB-linked id we can rely
+  // on, so these are always a search-results link rather than a guessed
+  // direct page - still just a plain outbound link, not scraped data.
+  rottenTomatoesSearchUrl(): string | null {
+    const title = this.title();
+    return title ? `https://www.rottentomatoes.com/search?search=${encodeURIComponent(title.name)}` : null;
+  }
+
+  wikipediaSearchUrl(): string | null {
+    const title = this.title();
+    if (!title) {
+      return null;
+    }
+
+    const query = this.displayYear() ? `${title.name} ${this.displayYear()}` : title.name;
+    return `https://en.wikipedia.org/w/index.php?search=${encodeURIComponent(query)}`;
   }
 
   changeStatus(status: WatchStatus) {

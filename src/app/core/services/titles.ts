@@ -47,6 +47,9 @@ export interface TitleDetail {
   runtime: number | null;
   avg_rating: string | null;
   rating_count: number;
+  imdb_rating: string | null;
+  rotten_tomatoes_rating: string | null;
+  metascore: string | null;
   links: Record<string, string>;
   watch_providers: WatchProvider[];
 }

@@ -93,23 +93,74 @@
           <div class="providers mb-4">
             @if (providersByType('flatrate'); as streaming) {
               @if (streaming.length > 0) {
-                <p class="providers-row"><span class="providers-label">Stream:</span> {{ streaming.at(0)?.provider_name }}
-                  @for (provider of streaming.slice(1); track provider.id) {, {{ provider.provider_name }}}
-                </p>
+                <div class="providers-row">
+                  <span class="providers-label">Stream</span>
+                  <div class="provider-logos">
+                    @for (provider of streaming; track provider.id) {
+                      <a
+                        class="provider-logo"
+                        [href]="watchLink()"
+                        target="_blank"
+                        rel="noopener"
+                        [title]="provider.provider_name"
+                      >
+                        @if (providerLogoUrl(provider); as src) {
+                          <img [src]="src" [alt]="provider.provider_name" loading="lazy" />
+                        } @else {
+                          {{ provider.provider_name }}
+                        }
+                      </a>
+                    }
+                  </div>
+                </div>
               }
             }
             @if (providersByType('rent'); as rentals) {
               @if (rentals.length > 0) {
-                <p class="providers-row"><span class="providers-label">Rent:</span> {{ rentals.at(0)?.provider_name }}
-                  @for (provider of rentals.slice(1); track provider.id) {, {{ provider.provider_name }}}
-                </p>
+                <div class="providers-row">
+                  <span class="providers-label">Rent</span>
+                  <div class="provider-logos">
+                    @for (provider of rentals; track provider.id) {
+                      <a
+                        class="provider-logo"
+                        [href]="watchLink()"
+                        target="_blank"
+                        rel="noopener"
+                        [title]="provider.provider_name"
+                      >
+                        @if (providerLogoUrl(provider); as src) {
+                          <img [src]="src" [alt]="provider.provider_name" loading="lazy" />
+                        } @else {
+                          {{ provider.provider_name }}
+                        }
+                      </a>
+                    }
+                  </div>
+                </div>
               }
             }
             @if (providersByType('buy'); as purchases) {
               @if (purchases.length > 0) {
-                <p class="providers-row"><span class="providers-label">Buy:</span> {{ purchases.at(0)?.provider_name }}
-                  @for (provider of purchases.slice(1); track provider.id) {, {{ provider.provider_name }}}
-                </p>
+                <div class="providers-row">
+                  <span class="providers-label">Buy</span>
+                  <div class="provider-logos">
+                    @for (provider of purchases; track provider.id) {
+                      <a
+                        class="provider-logo"
+                        [href]="watchLink()"
+                        target="_blank"
+                        rel="noopener"
+                        [title]="provider.provider_name"
+                      >
+                        @if (providerLogoUrl(provider); as src) {
+                          <img [src]="src" [alt]="provider.provider_name" loading="lazy" />
+                        } @else {
+                          {{ provider.provider_name }}
+                        }
+                      </a>
+                    }
+                  </div>
+                </div>
               }
             }
           </div>

@@ -28,6 +28,7 @@ export interface WatchProvider {
   provider_name: string;
   provider_logo_path: string | null;
   provider_type: 'flatrate' | 'rent' | 'buy' | 'free' | 'ads';
+  link: string | null;
 }
 
 export interface TitleDetail {

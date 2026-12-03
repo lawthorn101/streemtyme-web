@@ -1,10 +1,7 @@
 import { Component, computed, inject, signal } from '@angular/core';
-import { Router, RouterLink } from '@angular/router';
+import { RouterLink } from '@angular/router';
 import { environment } from '../../../environments/environment';
-import { Auth } from '../../core/services/auth';
 import { WatchStatus, Watchlist, WatchlistItem } from '../../core/services/watchlist';
-import { BrandLogo } from '../../shared/brand-logo/brand-logo';
-import { ThemeToggle } from '../../shared/theme-toggle/theme-toggle';
 
 type FilterOption = 'all' | WatchStatus;
 
@@ -16,18 +13,15 @@ const STATUS_LABELS: Record<WatchStatus, string> = {
 };
 
 @Component({
-  imports: [ThemeToggle, BrandLogo, RouterLink],
+  imports: [RouterLink],
   selector: 'app-home',
   styleUrl: './home.scss',
   templateUrl: './home.html',
 })
 export class Home {
-  private readonly auth = inject(Auth);
   private readonly watchlist = inject(Watchlist);
-  private readonly router = inject(Router);
   private readonly imageBaseUrl = environment.tmdbImageBaseUrl;
 
-  readonly user = this.auth.user;
   readonly statusOptions: WatchStatus[] = ['plan_to_watch', 'watching', 'completed', 'dropped'];
 
   readonly items = signal<WatchlistItem[]>([]);
@@ -100,10 +94,6 @@ export class Home {
         this.error.set("Couldn't remove that - try again.");
       },
     });
-  }
-
-  logout() {
-    this.auth.logout().subscribe(() => this.router.navigateByUrl('/login'));
   }
 
   private loadWatchlist() {

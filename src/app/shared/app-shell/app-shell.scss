@@ -1,0 +1,43 @@
+:host {
+  display: block;
+}
+
+.app-header {
+  border-bottom: 1px solid var(--border-color);
+  background-color: var(--surface-color);
+}
+
+// The logo lives in this header now - keep it off a near-white background in
+// light theme, since the chroma-keyed PNG's edge pixels fringe against
+// anything other than roughly what they were keyed against.
+:host-context(html[data-theme='light']) .app-header {
+  background-color: var(--logo-backdrop-color);
+}
+
+.brand-link {
+  display: block;
+  line-height: 0;
+}
+
+.nav-links a {
+  color: var(--default-color);
+  text-decoration: none;
+  font-weight: 500;
+  font-size: 0.95rem;
+  padding: 0.25rem 0;
+  border-bottom: 2px solid transparent;
+
+  &:hover {
+    color: var(--heading-color);
+  }
+
+  &.active {
+    color: var(--heading-color);
+    border-bottom-color: var(--accent-color);
+  }
+}
+
+.user-email {
+  font-size: 0.85rem;
+  opacity: 0.8;
+}

@@ -125,9 +125,16 @@ export class TitleDetailPage {
   // only ever have a curated direct link for the plain "Netflix" entry (see
   // providerHref below) - showing that logo on a variant makes it look like
   // a verified direct link when it's really just TMDB's generic watch page.
-  // Swap in the TMDB logo instead to be honest about what the link actually is.
+  isTmdbFallbackLogo(provider: WatchProvider): boolean {
+    return provider.provider_name.startsWith('Netflix') && provider.provider_name !== 'Netflix';
+  }
+
+  // Swap in the TMDB logo instead to be honest about what the link actually
+  // is. tmdb_org.svg is a wide wordmark (not a square icon like the real
+  // provider logos), so the template gives it a wider box - see
+  // provider-logo--tmdb in title-detail.scss.
   providerLogoUrl(provider: WatchProvider): string | null {
-    if (provider.provider_name.startsWith('Netflix') && provider.provider_name !== 'Netflix') {
+    if (this.isTmdbFallbackLogo(provider)) {
       return '/tmdb_org.svg';
     }
 

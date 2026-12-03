@@ -10,8 +10,85 @@
     }
   </div>
 
-  <div class="d-flex gap-2">
+  <div class="d-flex flex-wrap gap-2 mb-4">
     <a routerLink="/search" class="btn btn-primary">Search movies &amp; shows</a>
     <button type="button" class="btn btn-outline-secondary" (click)="logout()">Log out</button>
   </div>
+
+  <div class="filter-bar d-flex flex-wrap align-items-center justify-content-center gap-2 mb-4">
+    <button
+      type="button"
+      class="btn btn-sm"
+      [class.btn-primary]="filter() === 'all'"
+      [class.btn-outline-secondary]="filter() !== 'all'"
+      (click)="setFilter('all')"
+    >
+      All
+    </button>
+    @for (status of statusOptions; track status) {
+      <button
+        type="button"
+        class="btn btn-sm"
+        [class.btn-primary]="filter() === status"
+        [class.btn-outline-secondary]="filter() !== status"
+        (click)="setFilter(status)"
+      >
+        {{ statusLabel(status) }}
+      </button>
+    }
+  </div>
+
+  @if (loading()) {
+    <p class="text-center">Loading your watchlist…</p>
+  } @else if (error()) {
+    <p class="text-danger text-center">{{ error() }}</p>
+  } @else if (filteredItems().length === 0) {
+    <p class="text-center">
+      @if (items().length === 0) {
+        Nothing tracked yet — <a routerLink="/search">find something to watch</a>.
+      } @else {
+        Nothing in "{{ filterLabel(filter()) }}" yet.
+      }
+    </p>
+  }
+
+  @if (filteredItems().length > 0) {
+    <div class="results-grid">
+      @for (item of filteredItems(); track item.id) {
+        <div class="result-card">
+          <div class="poster">
+            @if (posterUrl(item); as src) {
+              <img [src]="src" [alt]="item.title.name" loading="lazy" />
+            } @else {
+              <div class="poster-placeholder">{{ item.title.name }}</div>
+            }
+            <span class="media-type-badge">{{ item.title.type === 'tv' ? 'TV' : 'Movie' }}</span>
+            <button
+              type="button"
+              class="remove-button"
+              [disabled]="pendingId() === item.id"
+              (click)="remove(item)"
+              title="Remove from watchlist"
+            >
+              ✕
+            </button>
+          </div>
+          <p class="result-title mb-0">{{ item.title.name }}</p>
+          @if (displayYear(item); as year) {
+            <p class="result-year mb-0">{{ year }}</p>
+          }
+          <select
+            class="form-select form-select-sm mt-1"
+            [disabled]="pendingId() === item.id"
+            [value]="item.status"
+            (change)="changeStatus(item, $any($event.target).value)"
+          >
+            @for (status of statusOptions; track status) {
+              <option [value]="status">{{ statusLabel(status) }}</option>
+            }
+          </select>
+        </div>
+      }
+    </div>
+  }
 </div>

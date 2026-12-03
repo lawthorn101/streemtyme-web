@@ -9,12 +9,43 @@ interface Title {
   id: number;
   tmdb_id: number;
   type: MediaType;
+  name: string;
+  poster_path: string | null;
+  release_date: string | null;
+}
+
+export type WatchStatus = 'plan_to_watch' | 'watching' | 'completed' | 'dropped';
+
+export interface WatchlistItem {
+  id: number;
+  title_id: number;
+  status: WatchStatus;
+  is_favorite: boolean;
+  title: Title;
 }
 
 @Service()
 export class Watchlist {
   private readonly http = inject(HttpClient);
   private readonly auth = inject(Auth);
+
+  list(status?: WatchStatus) {
+    return this.auth.ensureProfileToken().pipe(
+      switchMap(() =>
+        this.http.get<WatchlistItem[]>(`${environment.apiBaseUrl}/watchlist`, {
+          params: status ? { status } : {},
+        }),
+      ),
+    );
+  }
+
+  updateStatus(titleId: number, status: WatchStatus) {
+    return this.http.put(`${environment.apiBaseUrl}/titles/${titleId}/status`, { status });
+  }
+
+  remove(titleId: number) {
+    return this.http.delete(`${environment.apiBaseUrl}/titles/${titleId}/status`);
+  }
 
   /**
    * Imports the title from TMDB into our catalog (idempotent - a no-op if

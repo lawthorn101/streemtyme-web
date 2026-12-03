@@ -1,7 +1,7 @@
 import { Component, computed, inject, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormControl, ReactiveFormsModule } from '@angular/forms';
-import { RouterLink } from '@angular/router';
+import { Router, RouterLink } from '@angular/router';
 import { EMPTY, catchError, debounceTime, distinctUntilChanged, map, of, switchMap, tap } from 'rxjs';
 import { environment } from '../../../environments/environment';
 import { SearchResult, Titles } from '../../core/services/titles';
@@ -19,6 +19,7 @@ type SortOption = 'relevance' | 'title-asc' | 'title-desc' | 'year-desc' | 'year
 export class Search {
   private readonly titles = inject(Titles);
   private readonly watchlist = inject(Watchlist);
+  private readonly router = inject(Router);
   private readonly imageBaseUrl = environment.tmdbImageBaseUrl;
 
   readonly query = new FormControl('', { nonNullable: true });
@@ -32,6 +33,7 @@ export class Search {
 
   readonly pendingKey = signal<string | null>(null);
   readonly addedKeys = signal<ReadonlySet<string>>(new Set());
+  readonly openingKey = signal<string | null>(null);
 
   constructor() {
     this.query.valueChanges
@@ -118,6 +120,28 @@ export class Search {
       error: () => {
         this.pendingKey.set(null);
         this.error.set("Couldn't add that to your watchlist. Try again.");
+      },
+    });
+  }
+
+  openTitle(result: SearchResult) {
+    const key = this.resultKey(result);
+
+    if (this.openingKey() !== null) {
+      return;
+    }
+
+    this.openingKey.set(key);
+    this.error.set(null);
+
+    this.titles.import(result.id, result.media_type).subscribe({
+      next: (title) => {
+        this.openingKey.set(null);
+        this.router.navigate(['/titles', title.id]);
+      },
+      error: () => {
+        this.openingKey.set(null);
+        this.error.set("Couldn't open that title. Try again.");
       },
     });
   }

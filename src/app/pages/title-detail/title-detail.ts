@@ -145,8 +145,11 @@ export class TitleDetailPage {
   // fallback logo showing the raw ad-tier provider name (e.g. "Netflix
   // Standard with Ads") reads as if that's a real, verified link, when it's
   // really just TMDB's generic watch page. Name what it actually is instead.
+  // Every one of these links opens target="_blank", so the label always
+  // warns of that context change too.
   providerAccessibleLabel(provider: WatchProvider): string {
-    return this.isTmdbFallbackLogo(provider) ? 'View this title on The Movie Database' : provider.provider_name;
+    const label = this.isTmdbFallbackLogo(provider) ? 'View this title on The Movie Database' : provider.provider_name;
+    return `${label} (opens in new tab)`;
   }
 
   // TMDB gives one "where to watch" link per region, not per provider - every

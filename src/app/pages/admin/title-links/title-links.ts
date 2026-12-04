@@ -1,4 +1,4 @@
-import { Component, inject, signal } from '@angular/core';
+import { Component, computed, inject, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormControl, ReactiveFormsModule, Validators } from '@angular/forms';
 import { EMPTY, catchError, debounceTime, distinctUntilChanged, map, of, switchMap, tap } from 'rxjs';
@@ -7,6 +7,10 @@ import {
   AdminTitleLinks,
   AdminTitleSearchResult,
 } from '../../../core/services/admin-title-links';
+import { FilterProviders } from '../../../core/services/filter-providers';
+
+type SortField = 'name' | 'provider' | 'url';
+type SortDir = 'asc' | 'desc';
 
 @Component({
   imports: [ReactiveFormsModule],
@@ -16,11 +20,30 @@ import {
 })
 export class TitleLinks {
   private readonly titleLinks = inject(AdminTitleLinks);
+  private readonly filterProviders = inject(FilterProviders);
 
   readonly items = signal<AdminTitleLink[]>([]);
   readonly loading = signal(true);
   readonly error = signal<string | null>(null);
   readonly saving = signal(false);
+
+  // Only providers currently shown as a watchlist filter option are valid
+  // choices here - title_links' provider names have to match filter_providers'
+  // exactly for Title::matchedProviders() to ever match them up.
+  readonly providerOptions = signal<string[]>([]);
+
+  readonly sortField = signal<SortField>('name');
+  readonly sortDir = signal<SortDir>('asc');
+  readonly sortedItems = computed(() => {
+    const field = this.sortField();
+    const dir = this.sortDir();
+    const sorted = [...this.items()].sort((a, b) => {
+      const valueA = (field === 'name' ? a.name : a[field]) ?? '';
+      const valueB = (field === 'name' ? b.name : b[field]) ?? '';
+      return valueA.localeCompare(valueB, undefined, { numeric: true, sensitivity: 'base' });
+    });
+    return dir === 'asc' ? sorted : sorted.reverse();
+  });
 
   // Existing-links table search.
   readonly search = new FormControl('', { nonNullable: true });
@@ -37,6 +60,7 @@ export class TitleLinks {
 
   constructor() {
     this.load();
+    this.loadProviderOptions();
 
     this.search.valueChanges
       .pipe(map((v) => v.trim()), debounceTime(350), distinctUntilChanged(), takeUntilDestroyed())
@@ -82,6 +106,15 @@ export class TitleLinks {
 
   displayYear(link: AdminTitleLink | AdminTitleSearchResult): string {
     return link.release_date ? link.release_date.slice(0, 4) : '';
+  }
+
+  toggleSort(field: SortField) {
+    if (this.sortField() === field) {
+      this.sortDir.update((dir) => (dir === 'asc' ? 'desc' : 'asc'));
+    } else {
+      this.sortField.set(field);
+      this.sortDir.set('asc');
+    }
   }
 
   pickTitle(result: AdminTitleSearchResult) {
@@ -154,5 +187,13 @@ export class TitleLinks {
     if (!title) return null;
 
     return this.titleLinks.create(title.tmdb_id, title.type, provider, url);
+  }
+
+  private loadProviderOptions() {
+    this.filterProviders.list().subscribe({
+      next: (providers) => this.providerOptions.set(providers.map((p) => p.name)),
+      // Non-fatal: the provider dropdown just won't have options if this fails.
+      error: () => this.providerOptions.set([]),
+    });
   }
 }

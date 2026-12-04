@@ -38,10 +38,17 @@
   }
 
   <div class="d-flex gap-2 flex-wrap">
-    <div>
-      <label for="provider">Provider</label>
-      <input id="provider" type="text" class="form-control" [formControl]="provider" placeholder="Apple TV" />
-    </div>
+    @if (!editingId()) {
+      <div>
+        <label for="provider">Provider</label>
+        <select id="provider" class="form-select" [formControl]="provider">
+          <option value="" disabled>Choose a provider...</option>
+          @for (name of providerOptions(); track name) {
+            <option [value]="name">{{ name }}</option>
+          }
+        </select>
+      </div>
+    }
     <div class="flex-fill">
       <label for="url">URL</label>
       <input id="url" type="text" class="form-control" [formControl]="url" placeholder="https://tv.apple.com/..." />
@@ -67,14 +74,23 @@
   <table class="table admin-table align-middle">
     <thead>
       <tr>
-        <th>Title</th>
-        <th>Provider</th>
-        <th>URL</th>
+        <th class="sortable" (click)="toggleSort('name')">
+          Title
+          @if (sortField() === 'name') { <span class="sort-arrow">{{ sortDir() === 'asc' ? '▲' : '▼' }}</span> }
+        </th>
+        <th class="sortable" (click)="toggleSort('provider')">
+          Provider
+          @if (sortField() === 'provider') { <span class="sort-arrow">{{ sortDir() === 'asc' ? '▲' : '▼' }}</span> }
+        </th>
+        <th class="sortable" (click)="toggleSort('url')">
+          URL
+          @if (sortField() === 'url') { <span class="sort-arrow">{{ sortDir() === 'asc' ? '▲' : '▼' }}</span> }
+        </th>
         <th style="width: 140px"></th>
       </tr>
     </thead>
     <tbody>
-      @for (link of items(); track link.id) {
+      @for (link of sortedItems(); track link.id) {
         <tr>
           <td>{{ link.name ?? '(not in catalog)' }} @if (link.release_date) { <small>({{ displayYear(link) }})</small> }</td>
           <td>{{ link.provider }}</td>

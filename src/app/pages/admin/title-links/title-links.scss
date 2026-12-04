@@ -5,6 +5,21 @@
   td {
     border-color: var(--border-color);
   }
+
+  th.sortable {
+    cursor: pointer;
+    user-select: none;
+
+    &:hover {
+      color: var(--accent-color);
+    }
+  }
+
+  .sort-arrow {
+    font-size: 0.7em;
+    margin-left: 0.25rem;
+    opacity: 0.8;
+  }
 }
 
 .url-cell {

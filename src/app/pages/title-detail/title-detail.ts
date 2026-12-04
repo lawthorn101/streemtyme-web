@@ -335,7 +335,19 @@ export class TitleDetailPage {
   // reaches it.
   jumpToSeason(season: number) {
     this.activeSeason.set(season);
+    this.scrollActiveTabIntoView(season);
     document.getElementById(`season-${season}`)?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  }
+
+  // The tabs row overflows horizontally once there are enough seasons to
+  // bleed past the right margin - keep the active tab visible by sliding
+  // the row itself, not just the page, as the user scrolls either way
+  // through the episode list. `inline: 'nearest'` scrolls only the row
+  // (its own overflow-x:auto), not the page, and only as far as needed.
+  private scrollActiveTabIntoView(season: number) {
+    document
+      .querySelector(`.season-tabs [data-season="${season}"]`)
+      ?.scrollIntoView({ behavior: 'smooth', block: 'nearest', inline: 'nearest' });
   }
 
   toggleWatched(episode: Episode) {
@@ -431,7 +443,11 @@ export class TitleDetailPage {
         }
 
         if (current) {
-          this.activeSeason.set(Number(current.id.replace('season-', '')));
+          const season = Number(current.id.replace('season-', ''));
+          if (season !== this.activeSeason()) {
+            this.activeSeason.set(season);
+            this.scrollActiveTabIntoView(season);
+          }
         }
       };
 

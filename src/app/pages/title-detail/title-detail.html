@@ -260,6 +260,7 @@
               class="btn btn-sm season-tab"
               [class.active]="option === activeSeason()"
               [attr.aria-current]="option === activeSeason() ? 'true' : null"
+              [attr.data-season]="option"
               (click)="jumpToSeason(option)"
             >
               Season {{ option }}

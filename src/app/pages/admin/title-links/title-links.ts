@@ -196,7 +196,13 @@ export class TitleLinks {
     this.tmdbResults.set([]);
   }
 
-  submit() {
+  submit(event: Event) {
+    // This form has no [formGroup]/NgForm backing it (each field is a
+    // standalone FormControl), so there's no directive to turn a native
+    // "submit" into Angular's ngSubmit and call preventDefault for us -
+    // without this, the button just does a plain full-page form submit.
+    event.preventDefault();
+
     if (this.saving() || this.provider.invalid || this.url.invalid) return;
 
     const editingId = this.editingId();

@@ -1,9 +1,10 @@
 import { Component, inject, signal } from '@angular/core';
 import { Router, RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
 import { Auth } from '../../../core/services/auth';
+import { ThemeToggle } from '../../../shared/theme-toggle/theme-toggle';
 
 @Component({
-  imports: [RouterOutlet, RouterLink, RouterLinkActive],
+  imports: [RouterOutlet, RouterLink, RouterLinkActive, ThemeToggle],
   selector: 'app-admin-shell',
   styleUrl: './admin-shell.scss',
   templateUrl: './admin-shell.html',

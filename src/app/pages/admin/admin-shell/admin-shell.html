@@ -20,6 +20,7 @@
     <header class="admin-topbar">
       <button type="button" class="admin-sidebar-toggle" (click)="toggleSidebar()">☰</button>
       <span class="admin-topbar-spacer"></span>
+      <app-theme-toggle />
       @if (user(); as u) {
         <span class="admin-user">{{ u.email }}</span>
       }

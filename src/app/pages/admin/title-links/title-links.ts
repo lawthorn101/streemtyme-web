@@ -225,7 +225,15 @@ export class TitleLinks {
     request.subscribe({
       next: () => {
         this.saving.set(false);
-        this.cancelEdit();
+        // After adding (not editing), keep the title selected so another
+        // provider's link can be added for it right away without
+        // re-searching - only provider/url need clearing.
+        if (editingId) {
+          this.cancelEdit();
+        } else {
+          this.provider.setValue('');
+          this.url.setValue('');
+        }
         this.load();
       },
       error: () => {

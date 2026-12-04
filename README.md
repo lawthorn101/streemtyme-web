@@ -6,7 +6,7 @@ This is the frontend half of a two-repo project. The backend is [`streemtyme-api
 
 ## Status
 
-Early development. Scaffolded with Angular CLI; token-based auth (register/login/logout against the live API) is in place and verified. Everything past that — browsing, tracking, ratings, notes UI — is not yet built.
+Active development, live in production at [www.streemtyme.com](https://www.streemtyme.com). Auth (register/login/logout, Google sign-in), search + title detail, a watchlist (track, change status, filter by watch status and by streaming service), and an admin dashboard (`/admin` - manage filter providers and curated title links) are all built. Not yet built: the Capacitor-wrapped mobile app.
 
 ## Stack
 

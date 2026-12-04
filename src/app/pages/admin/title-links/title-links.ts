@@ -80,6 +80,12 @@ export class TitleLinks {
         debounceTime(300),
         distinctUntilChanged(),
         tap((v) => {
+          // A real valueChanges event here only ever comes from the user
+          // typing (pickTitle sets the control's value with emitEvent:
+          // false), so it means they're searching again - drop whatever
+          // was previously picked rather than leaving a stale "Selected:"
+          // line next to fresh (or empty) results.
+          this.selectedTitle.set(null);
           if (!v) {
             this.titlePickerResults.set([]);
             this.titlePickerLoading.set(false);

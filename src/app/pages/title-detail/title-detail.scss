@@ -203,6 +203,13 @@
   scroll-behavior: smooth;
   padding-bottom: 0.35rem;
   -webkit-overflow-scrolling: touch;
+  // Still scrollable (by drag, wheel, or the auto-scroll-into-view below) -
+  // just without the browser's own scrollbar track cluttering the row.
+  scrollbar-width: none;
+
+  &::-webkit-scrollbar {
+    display: none;
+  }
 }
 
 .season-tab {

@@ -2,6 +2,20 @@
   display: block;
 }
 
+.empty-watchlist h2 {
+  // Explicit black/white rather than the theme's usual --heading-color
+  // (which is an off-black/off-white, not a true black/white). A plain
+  // `html[data-theme='dark'] .empty-watchlist h2` selector never matches -
+  // Angular's emulated encapsulation tacks its scoping attribute onto every
+  // compound in the selector, including `html`, which never carries it.
+  // :host-context() is the supported way to key off an ancestor like this.
+  color: #000;
+}
+
+:host-context(html[data-theme='dark']) .empty-watchlist h2 {
+  color: #fff;
+}
+
 .search-input {
   max-width: 320px;
 }

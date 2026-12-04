@@ -1,71 +1,77 @@
 <div class="container py-4">
-  <div class="d-flex justify-content-center mb-3">
-    <input
-      type="search"
-      class="form-control search-input"
-      placeholder="Search your watchlist..."
-      [value]="searchTerm()"
-      (input)="setSearchTerm($any($event.target).value)"
-    />
-  </div>
+  @if (!loading() && items().length === 0) {
+    <div class="empty-watchlist text-center py-5">
+      <h2 class="mb-2">Your watchlist is empty</h2>
+      <p class="mb-4">Add some shows or movies to get started — then this page becomes your watchlist search.</p>
+      <a routerLink="/search" class="btn btn-primary">Search for shows &amp; movies</a>
+    </div>
+  } @else {
+    <div class="d-flex justify-content-center mb-3">
+      <input
+        type="search"
+        class="form-control search-input"
+        placeholder="Search your watchlist..."
+        [value]="searchTerm()"
+        (input)="setSearchTerm($any($event.target).value)"
+      />
+    </div>
 
-  <div class="filter-bar d-flex flex-wrap align-items-center justify-content-center gap-2 mb-2">
-    <button
-      type="button"
-      class="btn btn-sm"
-      [class.btn-primary]="filter() === 'all'"
-      [class.btn-outline-secondary]="filter() !== 'all'"
-      (click)="setFilter('all')"
-    >
-      All
-    </button>
-    @for (status of statusOptions; track status) {
+    <div class="filter-bar d-flex flex-wrap align-items-center justify-content-center gap-2 mb-2">
       <button
         type="button"
         class="btn btn-sm"
-        [class.btn-primary]="filter() === status"
-        [class.btn-outline-secondary]="filter() !== status"
-        (click)="setFilter(status)"
+        [class.btn-primary]="filter() === 'all'"
+        [class.btn-outline-secondary]="filter() !== 'all'"
+        (click)="setFilter('all')"
       >
-        {{ statusLabel(status) }}
+        All
       </button>
-    }
-  </div>
-
-  @if (providerOptions().length > 0) {
-    <div class="filter-bar d-flex flex-wrap align-items-center justify-content-center gap-2 mb-4">
-      <button
-        type="button"
-        class="btn btn-sm"
-        [class.btn-primary]="providerFilter() === 'all'"
-        [class.btn-outline-secondary]="providerFilter() !== 'all'"
-        (click)="setProviderFilter('all')"
-      >
-        All Services
-      </button>
-      @for (provider of providerOptions(); track provider) {
+      @for (status of statusOptions; track status) {
         <button
           type="button"
           class="btn btn-sm"
-          [class.btn-primary]="providerFilter() === provider"
-          [class.btn-outline-secondary]="providerFilter() !== provider"
-          (click)="setProviderFilter(provider)"
+          [class.btn-primary]="filter() === status"
+          [class.btn-outline-secondary]="filter() !== status"
+          (click)="setFilter(status)"
         >
-          {{ provider }}
+          {{ statusLabel(status) }}
         </button>
       }
     </div>
+
+    @if (providerOptions().length > 0) {
+      <div class="filter-bar d-flex flex-wrap align-items-center justify-content-center gap-2 mb-4">
+        <button
+          type="button"
+          class="btn btn-sm"
+          [class.btn-primary]="providerFilter() === 'all'"
+          [class.btn-outline-secondary]="providerFilter() !== 'all'"
+          (click)="setProviderFilter('all')"
+        >
+          All Services
+        </button>
+        @for (provider of providerOptions(); track provider) {
+          <button
+            type="button"
+            class="btn btn-sm"
+            [class.btn-primary]="providerFilter() === provider"
+            [class.btn-outline-secondary]="providerFilter() !== provider"
+            (click)="setProviderFilter(provider)"
+          >
+            {{ provider }}
+          </button>
+        }
+      </div>
+    }
   }
 
   @if (loading()) {
     <p class="text-center">Loading your watchlist…</p>
   } @else if (error()) {
     <p class="text-danger text-center">{{ error() }}</p>
-  } @else if (filteredItems().length === 0) {
+  } @else if (items().length > 0 && filteredItems().length === 0) {
     <p class="text-center">
-      @if (items().length === 0) {
-        Nothing tracked yet — <a routerLink="/search">find something to watch</a>.
-      } @else if (searchTerm().trim()) {
+      @if (searchTerm().trim()) {
         No matches for "{{ searchTerm().trim() }}".
       } @else if (filter() === 'all' && providerFilter() === 'all') {
         Nothing here yet.

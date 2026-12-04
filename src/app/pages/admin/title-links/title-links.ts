@@ -255,7 +255,12 @@ export class TitleLinks {
 
   private loadProviderOptions() {
     this.filterProviders.list().subscribe({
-      next: (providers) => this.providerOptions.set(providers.map((p) => p.name)),
+      next: (providers) => {
+        const names = providers
+          .map((p) => p.name)
+          .sort((a, b) => a.localeCompare(b, undefined, { numeric: true, sensitivity: 'base' }));
+        this.providerOptions.set(names);
+      },
       // Non-fatal: the provider dropdown just won't have options if this fails.
       error: () => this.providerOptions.set([]),
     });

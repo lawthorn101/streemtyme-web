@@ -11,27 +11,46 @@
 @if (loading()) {
   <p>Loading...</p>
 } @else {
+  <p class="text-muted small">
+    Click a column header to sort the view for browsing. The ↑/↓ reorder buttons only work in the default
+    <strong>Order</strong> sort - that's the actual saved order; the other columns are just a display-only lens.
+  </p>
+
   <table class="table admin-table align-middle">
     <thead>
       <tr>
-        <th style="width: 90px">Order</th>
-        <th>Name</th>
-        <th style="width: 100px">Active</th>
+        <th class="sortable" style="width: 90px" (click)="toggleSort('order')">
+          Order
+          @if (sortField() === 'order') { <span class="sort-arrow">▲</span> }
+        </th>
+        <th class="sortable" (click)="toggleSort('name')">
+          Name
+          @if (sortField() === 'name') { <span class="sort-arrow">{{ sortDir() === 'asc' ? '▲' : '▼' }}</span> }
+        </th>
+        <th class="sortable" style="width: 100px" (click)="toggleSort('active')">
+          Active
+          @if (sortField() === 'active') { <span class="sort-arrow">{{ sortDir() === 'asc' ? '▲' : '▼' }}</span> }
+        </th>
         <th style="width: 80px"></th>
       </tr>
     </thead>
     <tbody>
-      @for (provider of items(); track provider.id; let i = $index) {
+      @for (provider of sortedItems(); track provider.id; let i = $index) {
         <tr [class.inactive]="!provider.use_provider">
           <td>
             <div class="d-flex gap-1">
-              <button type="button" class="btn btn-sm btn-outline-secondary" [disabled]="i === 0" (click)="moveUp(i)">
+              <button
+                type="button"
+                class="btn btn-sm btn-outline-secondary"
+                [disabled]="sortField() !== 'order' || i === 0"
+                (click)="moveUp(i)"
+              >
                 ↑
               </button>
               <button
                 type="button"
                 class="btn btn-sm btn-outline-secondary"
-                [disabled]="i === items().length - 1"
+                [disabled]="sortField() !== 'order' || i === sortedItems().length - 1"
                 (click)="moveDown(i)"
               >
                 ↓

@@ -1,6 +1,9 @@
-import { Component, inject, signal } from '@angular/core';
+import { Component, computed, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { AdminFilterProvider, AdminFilterProviders } from '../../../core/services/admin-filter-providers';
+
+type SortField = 'order' | 'name' | 'active';
+type SortDir = 'asc' | 'desc';
 
 @Component({
   imports: [FormsModule],
@@ -17,8 +20,41 @@ export class Providers {
   readonly newName = signal('');
   readonly saving = signal(false);
 
+  // "Order" is the real, persisted display_order sequence - the only view
+  // the ↑/↓ reorder buttons make sense in, since they swap adjacent
+  // display_order values. Sorting by Name/Active is a display-only lens;
+  // the buttons are disabled there to avoid reordering the wrong pair.
+  readonly sortField = signal<SortField>('order');
+  readonly sortDir = signal<SortDir>('asc');
+  readonly sortedItems = computed(() => {
+    const field = this.sortField();
+    if (field === 'order') return this.items();
+
+    const dir = this.sortDir();
+    const sorted = [...this.items()].sort((a, b) => {
+      if (field === 'name') {
+        return a.name.localeCompare(b.name, undefined, { numeric: true, sensitivity: 'base' });
+      }
+      return Number(b.use_provider) - Number(a.use_provider);
+    });
+    return dir === 'asc' ? sorted : sorted.reverse();
+  });
+
   constructor() {
     this.load();
+  }
+
+  toggleSort(field: SortField) {
+    if (field === 'order') {
+      this.sortField.set('order');
+      return;
+    }
+    if (this.sortField() === field) {
+      this.sortDir.update((dir) => (dir === 'asc' ? 'desc' : 'asc'));
+    } else {
+      this.sortField.set(field);
+      this.sortDir.set('asc');
+    }
   }
 
   load() {

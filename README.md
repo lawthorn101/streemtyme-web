@@ -17,6 +17,33 @@ Early development. Scaffolded with Angular CLI; token-based auth (register/login
 | API | [`streemtyme-api`](https://github.com/lawthorn101/streemtyme-api), consumed over HTTPS at `api.streemtyme.com` |
 | Auth | Sanctum bearer tokens (see `src/app/core/services/auth.ts`), attached to every request via a functional `HttpInterceptor` |
 
+## Admin dashboard
+
+A lazy-loaded `/admin` section (`src/app/pages/admin/`) - its own JS
+chunk, never fetched by a non-admin visitor - gives the admin account a UI
+over two backend-curated tables: **Filter Providers** (the ordered list of
+streaming services offered as a watchlist filter) and **Title Links**
+(manually-curated deep links into a title on a specific provider).
+
+- Gated by `adminGuard` (`src/app/core/guards/admin-guard.ts`), checked on
+  top of the existing `authGuard` - a non-admin bounces to `/`. The real
+  enforcement is server-side (the API's `admin` Sanctum ability); this
+  guard only keeps the UI from rendering before its API calls would 403.
+- `AdminShell` (`src/app/pages/admin/admin-shell/`) is its own sidebar +
+  topbar layout, separate from the consumer-facing `AppShell`. Visually
+  referenced against [BootstrapMade's EasyAdmin
+  template](https://bootstrapmade.com/easy-admin-bootstrap-admin-html-template/)
+  but hand-built as Angular components against this app's own Bootstrap
+  5 + CSS-variable theme (`src/styles.scss`) - EasyAdmin is plain
+  HTML/CSS/jQuery, not an Angular component library, so it was a design
+  reference only, never a dependency.
+- `AdminFilterProviders`/`AdminTitleLinks` services
+  (`src/app/core/services/admin-*.ts`) are the admin-only counterparts to
+  the read-only `FilterProviders` service everyone else uses - full CRUD
+  against `/api/admin/*` instead of just listing the active subset.
+
+See [`streemtyme-api`'s README](https://github.com/lawthorn101/streemtyme-api#admin-dashboard) and [RUNBOOK](https://github.com/lawthorn101/streemtyme-api/blob/main/RUNBOOK.md#admin-dashboard) for the backend half (the `admin` ability model, how `is_admin` is granted).
+
 ## Development server
 
 ```bash

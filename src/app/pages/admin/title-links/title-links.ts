@@ -1,14 +1,49 @@
 import { Component, computed, inject, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormControl, ReactiveFormsModule, Validators } from '@angular/forms';
-import { EMPTY, catchError, debounceTime, distinctUntilChanged, map, of, switchMap, tap } from 'rxjs';
+import {
+  EMPTY,
+  Observable,
+  catchError,
+  concatMap,
+  debounceTime,
+  distinctUntilChanged,
+  from,
+  map,
+  of,
+  switchMap,
+  tap,
+} from 'rxjs';
 import {
   AdminTitleLink,
   AdminTitleLinks,
   AdminTitleSearchResult,
 } from '../../../core/services/admin-title-links';
 import { FilterProviders } from '../../../core/services/filter-providers';
-import { SearchResult, Titles } from '../../../core/services/titles';
+import { MediaType, SearchResult, Titles } from '../../../core/services/titles';
+
+type BulkRowStatus = 'pending' | 'searching' | 'ambiguous' | 'importing' | 'done' | 'error' | 'skipped';
+
+interface BulkCandidate {
+  tmdb_id: number;
+  type: MediaType;
+  name: string;
+  year: string;
+  source: 'catalog' | 'tmdb';
+}
+
+interface BulkRow {
+  lineNumber: number;
+  raw: string;
+  title: string;
+  year: string | null;
+  provider: string;
+  url: string;
+  status: BulkRowStatus;
+  message: string | null;
+  candidates: BulkCandidate[];
+  selectedCandidate: number;
+}
 
 type SortField = 'name' | 'provider' | 'url';
 type SortDir = 'asc' | 'desc';
@@ -65,6 +100,24 @@ export class TitleLinks {
   readonly url = new FormControl('', { nonNullable: true, validators: [Validators.required] });
   readonly editingId = signal<number | null>(null);
   readonly editingTitleName = signal<string | null>(null);
+
+  // Bulk import: paste "Title | Provider | URL" lines (optionally "Title
+  // (Year)" to disambiguate remakes/reboots) and batch-resolve each against
+  // our catalog, falling back to TMDB import, the same two-step lookup the
+  // single Add Link form does - just without a human picking one at a time.
+  readonly bulkOpen = signal(false);
+  readonly bulkHelpOpen = signal(false);
+  readonly bulkText = new FormControl('', { nonNullable: true });
+  readonly bulkRows = signal<BulkRow[]>([]);
+  readonly bulkRunning = signal(false);
+  readonly bulkSummary = computed(() => {
+    const rows = this.bulkRows();
+    return {
+      done: rows.filter((r) => r.status === 'done').length,
+      needsAttention: rows.filter((r) => r.status === 'ambiguous' || r.status === 'error').length,
+      total: rows.length,
+    };
+  });
 
   constructor() {
     this.load();
@@ -194,6 +247,208 @@ export class TitleLinks {
     this.provider.setValue('');
     this.url.setValue('');
     this.tmdbResults.set([]);
+  }
+
+  toggleBulk() {
+    this.bulkOpen.update((open) => !open);
+  }
+
+  toggleBulkHelp() {
+    this.bulkHelpOpen.update((open) => !open);
+  }
+
+  parseBulk() {
+    const lines = this.bulkText.value.split('\n');
+    const rows: BulkRow[] = [];
+
+    lines.forEach((raw, index) => {
+      const line = raw.trim();
+      if (!line || line.startsWith('#')) return;
+
+      const parts = line.split('|').map((p) => p.trim());
+      const lineNumber = index + 1;
+
+      if (parts.length !== 3 || parts.some((p) => !p)) {
+        rows.push({
+          lineNumber,
+          raw: line,
+          title: '',
+          year: null,
+          provider: '',
+          url: '',
+          status: 'error',
+          message: 'Expected "Title | Provider | URL".',
+          candidates: [],
+          selectedCandidate: 0,
+        });
+        return;
+      }
+
+      const [rawTitle, provider, url] = parts;
+      const yearMatch = rawTitle.match(/^(.*?)\s*\((\d{4})\)$/);
+
+      rows.push({
+        lineNumber,
+        raw: line,
+        title: yearMatch ? yearMatch[1] : rawTitle,
+        year: yearMatch ? yearMatch[2] : null,
+        provider,
+        url,
+        status: 'pending',
+        message: null,
+        candidates: [],
+        selectedCandidate: 0,
+      });
+    });
+
+    this.bulkRows.set(rows);
+  }
+
+  runBulk() {
+    if (this.bulkRunning()) return;
+
+    const pendingIndexes = this.bulkRows()
+      .map((row, index) => (row.status === 'pending' ? index : -1))
+      .filter((index) => index >= 0);
+
+    if (pendingIndexes.length === 0) return;
+
+    this.bulkRunning.set(true);
+    from(pendingIndexes)
+      .pipe(
+        concatMap((index) => this.processBulkRow(index)),
+        takeUntilDestroyed(),
+      )
+      .subscribe({
+        complete: () => this.bulkRunning.set(false),
+      });
+  }
+
+  selectBulkCandidate(index: number, event: Event) {
+    const value = Number((event.target as HTMLSelectElement).value);
+    this.patchBulkRow(index, { selectedCandidate: value });
+  }
+
+  resolveBulkCandidate(index: number) {
+    const row = this.bulkRows()[index];
+    const candidate = row.candidates[row.selectedCandidate];
+    if (!candidate) return;
+
+    this.patchBulkRow(index, { status: 'importing', message: null });
+    this.createBulkLink(index, row, candidate).subscribe();
+  }
+
+  retryBulkRow(index: number) {
+    this.patchBulkRow(index, { status: 'pending', message: null, candidates: [] });
+    this.processBulkRow(index).subscribe();
+  }
+
+  skipBulkRow(index: number) {
+    this.patchBulkRow(index, { status: 'skipped', message: null });
+  }
+
+  private processBulkRow(index: number) {
+    const row = this.bulkRows()[index];
+
+    const providerMatch = this.providerOptions().find(
+      (name) => name.toLowerCase() === row.provider.toLowerCase(),
+    );
+    if (!providerMatch) {
+      this.patchBulkRow(index, { status: 'error', message: `Unknown provider "${row.provider}".` });
+      return of(void 0);
+    }
+
+    this.patchBulkRow(index, { status: 'searching', provider: providerMatch });
+
+    return this.titleLinks.searchTitles(row.title).pipe(
+      switchMap((localResults) => {
+        const candidates = this.toCandidates(localResults, row.year, 'catalog');
+
+        if (candidates.length === 1) {
+          return this.createBulkLink(index, { ...row, provider: providerMatch }, candidates[0]);
+        }
+        if (candidates.length > 1) {
+          this.patchBulkRow(index, { status: 'ambiguous', candidates, selectedCandidate: 0 });
+          return of(void 0);
+        }
+
+        // Nothing in our catalog (or nothing matching the requested year) -
+        // fall back to a live TMDB search, same as the single Add Link form.
+        return this.titles.search(row.title).pipe(
+          switchMap((response) => {
+            const tmdbCandidates = this.toCandidates(response.results, row.year, 'tmdb');
+
+            if (tmdbCandidates.length === 1) {
+              return this.createBulkLink(index, { ...row, provider: providerMatch }, tmdbCandidates[0]);
+            }
+            if (tmdbCandidates.length > 1) {
+              this.patchBulkRow(index, { status: 'ambiguous', candidates: tmdbCandidates, selectedCandidate: 0 });
+              return of(void 0);
+            }
+
+            this.patchBulkRow(index, {
+              status: 'error',
+              message: row.year ? `No match for "${row.title}" (${row.year}).` : `No match for "${row.title}".`,
+            });
+            return of(void 0);
+          }),
+          catchError(() => {
+            this.patchBulkRow(index, { status: 'error', message: 'TMDB search failed.' });
+            return of(void 0);
+          }),
+        );
+      }),
+      catchError(() => {
+        this.patchBulkRow(index, { status: 'error', message: 'Catalog search failed.' });
+        return of(void 0);
+      }),
+    );
+  }
+
+  private toCandidates(
+    results: (AdminTitleSearchResult | SearchResult)[],
+    year: string | null,
+    source: 'catalog' | 'tmdb',
+  ): BulkCandidate[] {
+    const mapped = results.map((r) => {
+      const isSearchResult = 'media_type' in r;
+      const tmdbId = isSearchResult ? r.id : r.tmdb_id;
+      const type = isSearchResult ? r.media_type : r.type;
+      const name = isSearchResult ? (r.title ?? r.name ?? '') : r.name;
+      const date = isSearchResult ? (r.release_date ?? r.first_air_date) : r.release_date;
+
+      return { tmdb_id: tmdbId, type, name, year: date ? date.slice(0, 4) : '', source } as BulkCandidate;
+    });
+
+    if (!year) return mapped;
+
+    const filtered = mapped.filter((c) => c.year === year);
+    return filtered.length > 0 ? filtered : mapped;
+  }
+
+  private createBulkLink(index: number, row: BulkRow, candidate: BulkCandidate) {
+    this.patchBulkRow(index, { status: 'importing' });
+
+    const imported$: Observable<unknown> = candidate.source === 'tmdb'
+      ? this.titles.import(candidate.tmdb_id, candidate.type)
+      : of(null);
+
+    return imported$.pipe(
+      switchMap(() => this.titleLinks.create(candidate.tmdb_id, candidate.type, row.provider, row.url)),
+      tap(() => {
+        this.patchBulkRow(index, { status: 'done', message: `${candidate.name} (${candidate.year})` });
+        this.load();
+      }),
+      catchError((err) => {
+        const message = err?.error?.message ?? "Couldn't save that link.";
+        this.patchBulkRow(index, { status: 'error', message });
+        return of(void 0);
+      }),
+    );
+  }
+
+  private patchBulkRow(index: number, patch: Partial<BulkRow>) {
+    this.bulkRows.update((rows) => rows.map((r, i) => (i === index ? { ...r, ...patch } : r)));
   }
 
   submit(event: Event) {

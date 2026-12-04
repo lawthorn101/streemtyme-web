@@ -85,6 +85,106 @@
   </button>
 </form>
 
+<div class="bulk-import mt-3">
+  <button type="button" class="btn btn-sm btn-outline-secondary" (click)="toggleBulk()">
+    {{ bulkOpen() ? 'Hide bulk import' : 'Bulk import...' }}
+  </button>
+
+  @if (bulkOpen()) {
+    <div class="bulk-panel mt-2">
+      <div class="d-flex align-items-center gap-2 mb-2">
+        <h2 class="mb-0">Bulk Import</h2>
+        <button
+          type="button"
+          class="help-icon"
+          (click)="toggleBulkHelp()"
+          [attr.aria-expanded]="bulkHelpOpen()"
+          title="Format help"
+        >
+          ?
+        </button>
+      </div>
+
+      @if (bulkHelpOpen()) {
+        <div class="help-box mb-2">
+          <p class="mb-1">One link per line:</p>
+          <pre class="mb-1">Title | Provider | URL</pre>
+          <p class="mb-1">
+            Add a year in parentheses after the title to disambiguate remakes/reboots (e.g. two shows both named
+            "Charmed"):
+          </p>
+          <pre class="mb-1">Charmed (1998) | Hulu | https://www.hulu.com/series/c036e758-...</pre>
+          <p class="mb-0 text-muted small">
+            Lines starting with <code>#</code> are ignored, so you can keep a header line or notes in the paste.
+          </p>
+        </div>
+      }
+
+      <textarea
+        class="form-control mb-2"
+        rows="6"
+        [formControl]="bulkText"
+        placeholder="King of the Hill (1997) | Hulu | https://www.hulu.com/series/...&#10;Reba | Hulu | https://www.hulu.com/series/..."
+      ></textarea>
+
+      <div class="d-flex gap-2 mb-2">
+        <button type="button" class="btn btn-sm btn-outline-primary" (click)="parseBulk()" [disabled]="!bulkText.value.trim()">
+          Parse
+        </button>
+        <button
+          type="button"
+          class="btn btn-sm btn-primary"
+          (click)="runBulk()"
+          [disabled]="bulkRunning() || bulkRows().length === 0"
+        >
+          {{ bulkRunning() ? 'Importing...' : 'Start Import' }}
+        </button>
+      </div>
+
+      @if (bulkRows().length > 0) {
+        <p class="text-muted small">
+          {{ bulkSummary().done }} done, {{ bulkSummary().needsAttention }} need attention, of
+          {{ bulkSummary().total }} lines.
+        </p>
+
+        <ul class="bulk-rows">
+          @for (row of bulkRows(); track row.lineNumber; let i = $index) {
+            <li class="bulk-row" [class]="'status-' + row.status">
+              <div class="bulk-row-main">
+                <span class="bulk-row-status">{{ row.status }}</span>
+                <span class="bulk-row-text">{{ row.raw || '(line ' + row.lineNumber + ')' }}</span>
+              </div>
+
+              @if (row.message) {
+                <div class="bulk-row-message">{{ row.message }}</div>
+              }
+
+              @if (row.status === 'ambiguous') {
+                <div class="bulk-row-resolve">
+                  <select class="form-select form-select-sm" [value]="row.selectedCandidate" (change)="selectBulkCandidate(i, $event)">
+                    @for (c of row.candidates; track c.tmdb_id + c.type; let ci = $index) {
+                      <option [value]="ci">{{ c.name }} ({{ c.year || '?' }}, {{ c.type }}, {{ c.source }})</option>
+                    }
+                  </select>
+                  <button type="button" class="btn btn-sm btn-outline-primary" (click)="resolveBulkCandidate(i)">Use this</button>
+                  <button type="button" class="btn btn-sm btn-link" (click)="skipBulkRow(i)">Skip</button>
+                </div>
+              }
+
+              @if (row.status === 'error') {
+                <div class="bulk-row-resolve">
+                  <button type="button" class="btn btn-sm btn-outline-secondary" (click)="retryBulkRow(i)">Retry</button>
+                  <button type="button" class="btn btn-sm btn-link" (click)="skipBulkRow(i)">Skip</button>
+                </div>
+              }
+            </li>
+          }
+        </ul>
+      }
+    </div>
+  }
+</div>
+
 <hr />
 
 <div class="d-flex align-items-center gap-2 mb-3">

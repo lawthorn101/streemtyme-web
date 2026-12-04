@@ -47,6 +47,13 @@ streaming services offered as a watchlist filter) and **Title Links**
   any logged-in user's search bar uses) with an "Import" button, so an
   admin can pull an untracked show or movie into the catalog and link it
   in one flow, no server access required.
+- Title Links also has a **bulk import** panel for pasting many
+  `Title | Provider | URL` lines (optionally `Title (Year)` to disambiguate
+  same-name titles) at once - each line runs through the identical
+  catalog-then-TMDB lookup as the single-add picker, sequentially
+  (`concatMap`, not parallel, to stay gentle on the TMDB API), surfacing
+  anything with more than one plausible match for a manual pick instead of
+  guessing.
 
 See [`streemtyme-api`'s README](https://github.com/lawthorn101/streemtyme-api#admin-dashboard) and [RUNBOOK](https://github.com/lawthorn101/streemtyme-api/blob/main/RUNBOOK.md#admin-dashboard) for the backend half (the `admin` ability model, how `is_admin` is granted).
 

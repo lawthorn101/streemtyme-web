@@ -7,6 +7,19 @@
 // @import, not @use), so these must stay @import too - mixing in @use
 // breaks mixin resolution between files (e.g. _assert-ascending).
 @import 'bootstrap/scss/functions';
+
+// Bootstrap's stock container breakpoints (960px at lg, 1140px at xl) leave
+// a lot of unused margin on either side on an ordinary desktop window - tighten
+// the gutter and widen the steps so pages actually use the available width.
+$grid-gutter-width: 1rem;
+$container-max-widths: (
+  sm: 540px,
+  md: 720px,
+  lg: 1000px,
+  xl: 1200px,
+  xxl: 1500px,
+);
+
 @import 'bootstrap/scss/variables';
 @import 'bootstrap/scss/maps';
 @import 'bootstrap/scss/mixins';

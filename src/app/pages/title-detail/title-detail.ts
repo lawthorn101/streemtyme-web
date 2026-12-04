@@ -1,6 +1,8 @@
 import { Location } from '@angular/common';
-import { Component, computed, inject, signal } from '@angular/core';
+import { Component, DestroyRef, computed, inject, signal } from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
+import { catchError, concatMap, from, of, switchMap, tap } from 'rxjs';
 import { environment } from '../../../environments/environment';
 import { EpisodeStatusService } from '../../core/services/episode-status';
 import { RatingService } from '../../core/services/rating';
@@ -30,6 +32,7 @@ export class TitleDetailPage {
   private readonly watchlist = inject(Watchlist);
   private readonly ratingService = inject(RatingService);
   private readonly episodeStatus = inject(EpisodeStatusService);
+  private readonly destroyRef = inject(DestroyRef);
 
   private readonly posterBaseUrl = environment.tmdbImageBaseUrl;
   private readonly backdropBaseUrl = environment.tmdbBackdropBaseUrl;
@@ -50,9 +53,16 @@ export class TitleDetailPage {
   readonly rating = signal<number | null>(null);
   readonly ratingPending = signal(false);
 
-  readonly season = signal(1);
-  readonly episodes = signal<Episode[]>([]);
-  readonly episodesLoading = signal(false);
+  // Every season loads into this same combined scrollable container (see
+  // title-detail.html), not one-at-a-time behind a dropdown - loaded
+  // sequentially (not all in parallel) to stay gentle on the API, same
+  // convention as the admin bulk-import's concatMap. activeSeason only
+  // tracks which season-tab is highlighted/was last jumped to, not which
+  // season is "showing" - they're all showing at once.
+  readonly activeSeason = signal(1);
+  readonly episodesBySeason = signal<ReadonlyMap<number, Episode[]>>(new Map());
+  readonly loadingSeasons = signal<ReadonlySet<number>>(new Set());
+  readonly failedSeasons = signal<ReadonlySet<number>>(new Set());
   readonly watchedEpisodeIds = signal<ReadonlySet<number>>(new Set());
   readonly pendingEpisodeId = signal<number | null>(null);
 
@@ -310,12 +320,22 @@ export class TitleDetailPage {
     });
   }
 
-  selectSeason(season: number) {
-    if (season === this.season()) {
-      return;
-    }
-    this.season.set(season);
-    this.loadEpisodes(season);
+  seasonEpisodes(season: number): Episode[] {
+    return this.episodesBySeason().get(season) ?? [];
+  }
+
+  isSeasonLoading(season: number): boolean {
+    return this.loadingSeasons().has(season);
+  }
+
+  // Every season's section already exists in the DOM (seasonOptions() is
+  // known as soon as the title itself loads), so this can always scroll
+  // there immediately - if that season hasn't finished loading yet, its
+  // section just shows "Loading episodes..." until the sequential loader
+  // reaches it.
+  jumpToSeason(season: number) {
+    this.activeSeason.set(season);
+    document.getElementById(`season-${season}`)?.scrollIntoView({ behavior: 'smooth', block: 'start' });
   }
 
   toggleWatched(episode: Episode) {
@@ -353,7 +373,7 @@ export class TitleDetailPage {
         this.loading.set(false);
         this.title.set(title);
         if (title.type === 'tv' && title.number_of_seasons) {
-          this.loadEpisodes(1);
+          this.loadAllSeasons();
         }
       },
       error: () => {
@@ -366,28 +386,85 @@ export class TitleDetailPage {
     this.ratingService.get(this.titleId).subscribe((result) => this.rating.set(result?.rating ?? null));
   }
 
-  private loadEpisodes(season: number) {
-    this.episodesLoading.set(true);
-    this.episodes.set([]);
+  private loadAllSeasons() {
+    const seasons = this.seasonOptions();
+    this.loadingSeasons.set(new Set(seasons));
+    this.setupScrollSpy();
 
-    this.titles.episodes(this.titleId, season).subscribe({
-      next: (episodes) => {
-        this.episodes.set(episodes);
+    from(seasons)
+      .pipe(
+        concatMap((season) => this.loadOneSeason(season)),
+        takeUntilDestroyed(this.destroyRef),
+      )
+      .subscribe();
+  }
 
-        if (episodes.length === 0) {
-          this.episodesLoading.set(false);
-          return;
+  // Keeps the season-tabs highlight in sync with whatever section is
+  // actually scrolled into view, on top of the explicit highlight
+  // jumpToSeason() sets on click. Deferred one tick so the @for over
+  // seasonOptions() has rendered the season-section elements to read.
+  //
+  // Deliberately not IntersectionObserver-by-ratio: near a boundary, two
+  // adjacent sections can both read as "most visible" within a tick of
+  // each other as you scroll past, so the highlight flickers between
+  // them. Scroll position is monotonic instead - exactly one section's
+  // top has crossed the container's top at any given scrollTop, so the
+  // active tab changes exactly once per boundary crossed, no flicker.
+  private setupScrollSpy() {
+    setTimeout(() => {
+      const container = document.querySelector('.episode-scroll-container');
+      if (!container) {
+        return;
+      }
+
+      const updateActiveSeason = () => {
+        const containerTop = container.getBoundingClientRect().top;
+        const sections = Array.from(container.querySelectorAll('.season-section'));
+
+        let current = sections[0];
+        for (const section of sections) {
+          if (section.getBoundingClientRect().top - containerTop <= 16) {
+            current = section;
+          } else {
+            break;
+          }
         }
 
-        this.episodeStatus.getBatch(episodes.map((episode) => episode.id)).subscribe((watched) => {
-          this.episodesLoading.set(false);
-          this.watchedEpisodeIds.set(watched);
-        });
-      },
-      error: () => {
-        this.episodesLoading.set(false);
-        this.error.set("Couldn't load episodes for that season.");
-      },
+        if (current) {
+          this.activeSeason.set(Number(current.id.replace('season-', '')));
+        }
+      };
+
+      container.addEventListener('scroll', updateActiveSeason, { passive: true });
+      updateActiveSeason();
+      this.destroyRef.onDestroy(() => container.removeEventListener('scroll', updateActiveSeason));
     });
+  }
+
+  private loadOneSeason(season: number) {
+    return this.titles.episodes(this.titleId, season).pipe(
+      switchMap((episodes) => {
+        this.episodesBySeason.update((bySeason) => new Map(bySeason).set(season, episodes));
+
+        if (episodes.length === 0) {
+          return of(void 0);
+        }
+
+        return this.episodeStatus.getBatch(episodes.map((episode) => episode.id)).pipe(
+          tap((watched) => this.watchedEpisodeIds.update((ids) => new Set([...ids, ...watched]))),
+        );
+      }),
+      catchError(() => {
+        this.failedSeasons.update((seasons) => new Set(seasons).add(season));
+        return of(void 0);
+      }),
+      tap(() => {
+        this.loadingSeasons.update((seasons) => {
+          const next = new Set(seasons);
+          next.delete(season);
+          return next;
+        });
+      }),
+    );
   }
 }

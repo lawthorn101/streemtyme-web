@@ -253,53 +253,66 @@
 
     @if (title()!.type === 'tv' && seasonOptions().length > 0) {
       <div class="episodes mt-4">
-        <div class="d-flex flex-wrap align-items-center gap-2 mb-3">
-          <label class="form-label mb-0" for="season-select">Season</label>
-          <select
-            id="season-select"
-            class="form-select season-select"
-            (change)="selectSeason(+$any($event.target).value)"
-          >
-            @for (option of seasonOptions(); track option) {
-              <option [value]="option" [selected]="option === season()">{{ option }}</option>
-            }
-          </select>
+        <div class="season-tabs mb-3">
+          @for (option of seasonOptions(); track option) {
+            <button
+              type="button"
+              class="btn btn-sm season-tab"
+              [class.active]="option === activeSeason()"
+              [attr.aria-current]="option === activeSeason() ? 'true' : null"
+              (click)="jumpToSeason(option)"
+            >
+              Season {{ option }}
+            </button>
+          }
         </div>
 
-        @if (episodesLoading()) {
-          <p class="text-center">Loading episodes…</p>
-        } @else {
-          <div class="episode-list">
-            @for (episode of episodes(); track episode.id) {
-              <div class="episode-row" [class.watched]="watchedEpisodeIds().has(episode.id)">
-                <div class="episode-still">
-                  @if (episodeStillUrl(episode); as src) {
-                    <img [src]="src" [alt]="episode.name" loading="lazy" />
+        <div class="episode-scroll-container">
+          @for (option of seasonOptions(); track option) {
+            <section [id]="'season-' + option" class="season-section">
+              <h3 class="season-heading">Season {{ option }}</h3>
+
+              @if (isSeasonLoading(option)) {
+                <p class="text-center">Loading episodes…</p>
+              } @else if (failedSeasons().has(option)) {
+                <p class="text-center text-danger">Couldn't load this season - try refreshing.</p>
+              } @else if (seasonEpisodes(option).length === 0) {
+                <p class="text-center text-muted">No episodes found for this season.</p>
+              } @else {
+                <div class="episode-list">
+                  @for (episode of seasonEpisodes(option); track episode.id) {
+                    <div class="episode-row" [class.watched]="watchedEpisodeIds().has(episode.id)">
+                      <div class="episode-still">
+                        @if (episodeStillUrl(episode); as src) {
+                          <img [src]="src" [alt]="episode.name" loading="lazy" />
+                        }
+                      </div>
+                      <div class="episode-body">
+                        <p class="episode-title mb-0">
+                          {{ episode.episode_number }}. {{ episode.name }}
+                        </p>
+                        @if (episode.overview) {
+                          <p class="episode-overview mb-0">{{ episode.overview }}</p>
+                        }
+                      </div>
+                      <button
+                        type="button"
+                        class="btn btn-sm"
+                        [class.btn-success]="watchedEpisodeIds().has(episode.id)"
+                        [class.btn-outline-secondary]="!watchedEpisodeIds().has(episode.id)"
+                        [disabled]="pendingEpisodeId() === episode.id"
+                        [attr.aria-pressed]="watchedEpisodeIds().has(episode.id)"
+                        (click)="toggleWatched(episode)"
+                      >
+                        {{ watchedEpisodeIds().has(episode.id) ? 'Watched ✓' : 'Mark watched' }}
+                      </button>
+                    </div>
                   }
                 </div>
-                <div class="episode-body">
-                  <p class="episode-title mb-0">
-                    {{ episode.episode_number }}. {{ episode.name }}
-                  </p>
-                  @if (episode.overview) {
-                    <p class="episode-overview mb-0">{{ episode.overview }}</p>
-                  }
-                </div>
-                <button
-                  type="button"
-                  class="btn btn-sm"
-                  [class.btn-success]="watchedEpisodeIds().has(episode.id)"
-                  [class.btn-outline-secondary]="!watchedEpisodeIds().has(episode.id)"
-                  [disabled]="pendingEpisodeId() === episode.id"
-                  [attr.aria-pressed]="watchedEpisodeIds().has(episode.id)"
-                  (click)="toggleWatched(episode)"
-                >
-                  {{ watchedEpisodeIds().has(episode.id) ? 'Watched ✓' : 'Mark watched' }}
-                </button>
-              </div>
-            }
-          </div>
-        }
+              }
+            </section>
+          }
+        </div>
       </div>
     }
   </div>

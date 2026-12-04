@@ -196,8 +196,78 @@
   gap: 0.5rem;
 }
 
-.season-select {
-  max-width: 100px;
+.season-tabs {
+  display: flex;
+  gap: 0.5rem;
+  overflow-x: auto;
+  scroll-behavior: smooth;
+  padding-bottom: 0.35rem;
+  -webkit-overflow-scrolling: touch;
+}
+
+.season-tab {
+  flex: 0 0 auto;
+  white-space: nowrap;
+  // Fixed width regardless of active/inactive state, so the row doesn't
+  // reflow (every later tab visibly shifting sideways) each time the
+  // active tab's bolder label measures a few px wider than the rest.
+  width: 6.5rem;
+  text-align: center;
+  transition: background-color 0.15s ease, color 0.15s ease, border-color 0.15s ease;
+
+  // Not Bootstrap's btn-primary/btn-outline-secondary pairing - those
+  // variants aren't guaranteed identical outside of color (e.g. one can
+  // read as having a softer/rounder edge than the other). Both states
+  // share this exact same border/radius/padding; only background, border
+  // color, and text color change below.
+  color: var(--default-color);
+  background-color: transparent;
+  border: 1px solid var(--border-color);
+
+  &:hover {
+    color: var(--accent-color);
+    border-color: var(--accent-color);
+  }
+
+  &.active {
+    background-color: var(--accent-color);
+    border-color: var(--accent-color);
+    color: #fff;
+
+    &:hover {
+      background-color: var(--accent-color);
+      color: #fff;
+    }
+  }
+}
+
+.episode-scroll-container {
+  max-height: 70vh;
+  overflow-y: auto;
+  // Without this, scrolling past the top/bottom edge of this inner list
+  // "chains" into scrolling the whole page instead of stopping here.
+  overscroll-behavior: contain;
+  border: 1px solid var(--border-color);
+  border-radius: 0.5rem;
+  padding: 1rem;
+}
+
+.season-section {
+  // Lets a jumped-to section land with some breathing room below the
+  // sticky-ish season-tabs row above the scroll container, instead of
+  // flush against its top edge.
+  scroll-margin-top: 0.5rem;
+
+  & + .season-section {
+    margin-top: 1.5rem;
+    padding-top: 1.5rem;
+    border-top: 1px solid var(--border-color);
+  }
+}
+
+.season-heading {
+  font-size: 1.1rem;
+  margin-bottom: 0.75rem;
 }
 
 .episode-list {

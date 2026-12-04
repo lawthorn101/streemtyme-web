@@ -1,0 +1,21 @@
+.admin-table {
+  color: var(--default-color);
+
+  th,
+  td {
+    border-color: var(--border-color);
+  }
+
+  tr.inactive {
+    opacity: 0.5;
+  }
+}
+
+.add-provider-form {
+  max-width: 420px;
+  margin-top: 1.5rem;
+
+  .form-control {
+    flex: 1;
+  }
+}

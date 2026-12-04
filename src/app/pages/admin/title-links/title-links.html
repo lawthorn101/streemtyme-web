@@ -1,0 +1,92 @@
+<h1>Title Links</h1>
+<p class="text-muted">
+  Manually-curated deep links (Apple TV, Amazon, ...) into specific titles - the admin counterpart to
+  <code>scripts/set-title-link.py</code> and <code>scripts/match-apple-links.py</code>.
+</p>
+
+@if (error(); as e) {
+  <p class="text-danger">{{ e }}</p>
+}
+
+<form class="link-form" (ngSubmit)="submit()">
+  <h2>{{ editingId() ? 'Edit Link' : 'Add Link' }}</h2>
+
+  @if (editingId()) {
+    <p class="editing-title">
+      Editing the <strong>{{ provider.value }}</strong> link for <strong>{{ editingTitleName() }}</strong>
+      <button type="button" class="btn btn-sm btn-link" (click)="cancelEdit()">cancel</button>
+    </p>
+  } @else {
+    <div class="title-picker">
+      <label for="titlePicker">Title</label>
+      <input id="titlePicker" type="text" class="form-control" [formControl]="titlePicker" placeholder="Search our catalog..." />
+
+      @if (selectedTitle(); as t) {
+        <div class="selected-title">Selected: {{ t.name }} ({{ displayYear(t) }}, {{ t.type }})</div>
+      }
+
+      @if (titlePickerLoading()) {
+        <div class="picker-results">Searching...</div>
+      } @else if (titlePickerResults().length > 0) {
+        <ul class="picker-results">
+          @for (result of titlePickerResults(); track result.tmdb_id + result.type) {
+            <li (click)="pickTitle(result)">{{ result.name }} ({{ displayYear(result) }}, {{ result.type }})</li>
+          }
+        </ul>
+      }
+    </div>
+  }
+
+  <div class="d-flex gap-2 flex-wrap">
+    <div>
+      <label for="provider">Provider</label>
+      <input id="provider" type="text" class="form-control" [formControl]="provider" placeholder="Apple TV" />
+    </div>
+    <div class="flex-fill">
+      <label for="url">URL</label>
+      <input id="url" type="text" class="form-control" [formControl]="url" placeholder="https://tv.apple.com/..." />
+    </div>
+  </div>
+
+  <button type="submit" class="btn btn-primary mt-2" [disabled]="saving() || provider.invalid || url.invalid">
+    {{ saving() ? 'Saving...' : editingId() ? 'Save' : 'Add Link' }}
+  </button>
+</form>
+
+<hr />
+
+<div class="d-flex align-items-center gap-2 mb-3">
+  <input type="text" class="form-control" style="max-width: 320px" [formControl]="search" placeholder="Filter by title or provider..." />
+</div>
+
+@if (loading()) {
+  <p>Loading...</p>
+} @else if (items().length === 0) {
+  <p class="text-muted">No title links found.</p>
+} @else {
+  <table class="table admin-table align-middle">
+    <thead>
+      <tr>
+        <th>Title</th>
+        <th>Provider</th>
+        <th>URL</th>
+        <th style="width: 140px"></th>
+      </tr>
+    </thead>
+    <tbody>
+      @for (link of items(); track link.id) {
+        <tr>
+          <td>{{ link.name ?? '(not in catalog)' }} @if (link.release_date) { <small>({{ displayYear(link) }})</small> }</td>
+          <td>{{ link.provider }}</td>
+          <td class="url-cell"><a [href]="link.url" target="_blank" rel="noopener">{{ link.url }}</a></td>
+          <td>
+            <div class="d-flex gap-1">
+              <button type="button" class="btn btn-sm btn-outline-secondary" (click)="startEdit(link)">Edit</button>
+              <button type="button" class="btn btn-sm btn-outline-danger" (click)="remove(link)">Delete</button>
+            </div>
+          </td>
+        </tr>
+      }
+    </tbody>
+  </table>
+}

@@ -1,0 +1,33 @@
+<div class="admin-layout" [class.sidebar-open]="sidebarOpen()">
+  <aside class="admin-sidebar">
+    <div class="admin-sidebar-header">
+      <span class="admin-logo">streemtyme <small>admin</small></span>
+    </div>
+
+    <nav class="admin-nav">
+      <a routerLink="providers" routerLinkActive="active" (click)="closeSidebar()">Filter Providers</a>
+      <a routerLink="title-links" routerLinkActive="active" (click)="closeSidebar()">Title Links</a>
+    </nav>
+
+    <div class="admin-sidebar-footer">
+      <button type="button" class="btn btn-sm btn-outline-secondary w-100" (click)="backToApp()">Back to app</button>
+    </div>
+  </aside>
+
+  <div class="admin-sidebar-overlay" (click)="closeSidebar()"></div>
+
+  <div class="admin-content">
+    <header class="admin-topbar">
+      <button type="button" class="admin-sidebar-toggle" (click)="toggleSidebar()">☰</button>
+      <span class="admin-topbar-spacer"></span>
+      @if (user(); as u) {
+        <span class="admin-user">{{ u.email }}</span>
+      }
+      <button type="button" class="btn btn-outline-secondary btn-sm" (click)="logout()">Log out</button>
+    </header>
+
+    <main class="admin-main">
+      <router-outlet />
+    </main>
+  </div>
+</div>

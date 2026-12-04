@@ -15,6 +15,7 @@ export interface AuthUser {
   name: string;
   email: string;
   theme: Theme;
+  is_admin: boolean;
 }
 
 interface AuthResponse {

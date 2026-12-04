@@ -7,6 +7,9 @@
     <nav class="nav-links d-flex gap-3">
       <a routerLink="/" routerLinkActive="active" [routerLinkActiveOptions]="{ exact: true }">Watchlist</a>
       <a routerLink="/search" routerLinkActive="active">Search</a>
+      @if (user()?.is_admin) {
+        <a routerLink="/admin" routerLinkActive="active">Admin</a>
+      }
     </nav>
 
     <div class="d-flex align-items-center gap-2 ms-auto">

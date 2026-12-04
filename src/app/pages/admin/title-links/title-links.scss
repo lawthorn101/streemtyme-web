@@ -1,0 +1,75 @@
+.admin-table {
+  color: var(--default-color);
+
+  th,
+  td {
+    border-color: var(--border-color);
+  }
+}
+
+.url-cell {
+  max-width: 320px;
+
+  a {
+    display: block;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+}
+
+.link-form {
+  max-width: 640px;
+  padding: 1.25rem;
+  background-color: var(--surface-color);
+  border: 1px solid var(--border-color);
+  border-radius: 8px;
+
+  label {
+    display: block;
+    font-size: 0.85rem;
+    margin-bottom: 0.25rem;
+  }
+}
+
+.title-picker {
+  position: relative;
+  margin-bottom: 1rem;
+}
+
+.selected-title {
+  margin-top: 0.4rem;
+  font-size: 0.9rem;
+  color: var(--accent-color);
+}
+
+.picker-results {
+  position: absolute;
+  z-index: 5;
+  top: 100%;
+  left: 0;
+  right: 0;
+  margin: 0;
+  padding: 0.25rem 0;
+  list-style: none;
+  background-color: var(--surface-color);
+  border: 1px solid var(--border-color);
+  border-radius: 6px;
+  max-height: 220px;
+  overflow-y: auto;
+
+  li {
+    padding: 0.4rem 0.75rem;
+    cursor: pointer;
+
+    &:hover {
+      background-color: color-mix(in srgb, var(--accent-color), transparent 90%);
+    }
+  }
+}
+
+.editing-title {
+  background-color: color-mix(in srgb, var(--accent-color), transparent 92%);
+  padding: 0.5rem 0.75rem;
+  border-radius: 6px;
+}

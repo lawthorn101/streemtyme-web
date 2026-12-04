@@ -1,0 +1,150 @@
+// Sidebar + topbar shell for the /admin section, styled off the same
+// theme variables as the rest of the app (styles.scss) - EasyAdmin
+// (bootstrapmade.com/easy-admin-bootstrap-admin-html-template) was the
+// visual reference for this layout, but it's plain Bootstrap/CSS, not an
+// Angular component, so this is a from-scratch port rather than a copy.
+$sidebar-width: 240px;
+
+.admin-layout {
+  display: flex;
+  min-height: 100vh;
+}
+
+.admin-sidebar {
+  position: fixed;
+  top: 0;
+  left: 0;
+  bottom: 0;
+  width: $sidebar-width;
+  background-color: var(--surface-color);
+  border-right: 1px solid var(--border-color);
+  display: flex;
+  flex-direction: column;
+  z-index: 20;
+  transform: translateX(-100%);
+  transition: transform 0.2s ease;
+}
+
+.admin-sidebar-overlay {
+  display: none;
+}
+
+.admin-layout.sidebar-open {
+  .admin-sidebar {
+    transform: translateX(0);
+  }
+
+  .admin-sidebar-overlay {
+    display: block;
+    position: fixed;
+    inset: 0;
+    background: rgba(0, 0, 0, 0.4);
+    z-index: 15;
+  }
+}
+
+.admin-sidebar-header {
+  padding: 1.25rem 1.5rem;
+  border-bottom: 1px solid var(--border-color);
+}
+
+.admin-logo {
+  font-family: var(--heading-font);
+  color: var(--heading-color);
+  font-weight: 600;
+
+  small {
+    opacity: 0.6;
+    font-weight: 400;
+  }
+}
+
+.admin-nav {
+  flex: 1;
+  padding: 1rem 0;
+  display: flex;
+  flex-direction: column;
+
+  a {
+    padding: 0.65rem 1.5rem;
+    color: var(--default-color);
+    font-weight: 500;
+
+    &:hover {
+      background-color: color-mix(in srgb, var(--accent-color), transparent 90%);
+    }
+
+    &.active {
+      color: var(--accent-color);
+      background-color: color-mix(in srgb, var(--accent-color), transparent 85%);
+      border-right: 3px solid var(--accent-color);
+    }
+  }
+}
+
+.admin-sidebar-footer {
+  padding: 1rem 1.5rem;
+  border-top: 1px solid var(--border-color);
+}
+
+.admin-content {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.admin-topbar {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+  padding: 0.75rem 1.25rem;
+  border-bottom: 1px solid var(--border-color);
+  background-color: var(--surface-color);
+  position: sticky;
+  top: 0;
+  z-index: 10;
+}
+
+.admin-sidebar-toggle {
+  background: none;
+  border: none;
+  font-size: 1.25rem;
+  color: var(--default-color);
+  cursor: pointer;
+}
+
+.admin-topbar-spacer {
+  flex: 1;
+}
+
+.admin-user {
+  color: var(--default-color);
+  opacity: 0.8;
+  font-size: 0.9rem;
+}
+
+.admin-main {
+  padding: 1.5rem;
+  flex: 1;
+}
+
+// Sidebar becomes permanently visible once there's room for it, same
+// breakpoint Bootstrap's own "lg" uses.
+@media (min-width: 992px) {
+  .admin-sidebar {
+    transform: none;
+  }
+
+  .admin-sidebar-overlay {
+    display: none !important;
+  }
+
+  .admin-content {
+    margin-left: $sidebar-width;
+  }
+
+  .admin-sidebar-toggle {
+    display: none;
+  }
+}

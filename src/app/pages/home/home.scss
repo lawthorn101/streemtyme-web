@@ -2,8 +2,38 @@
   display: block;
 }
 
+.search-input {
+  max-width: 320px;
+}
+
 .filter-bar {
   font-size: 0.9rem;
+}
+
+.provider-badges {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25rem;
+  margin: 0.15rem 0;
+}
+
+.provider-badge-logo {
+  width: 1.25rem;
+  height: 1.25rem;
+  border-radius: 4px;
+  object-fit: cover;
+}
+
+.provider-badge-chip {
+  font-size: 0.65rem;
+  line-height: 1.25rem;
+  padding: 0 0.35rem;
+  border-radius: 999px;
+  background-color: color-mix(in srgb, var(--default-color), transparent 88%);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  max-width: 100%;
 }
 
 .results-grid {

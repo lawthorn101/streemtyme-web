@@ -3,7 +3,7 @@ import { HttpClient, HttpErrorResponse } from '@angular/common/http';
 import { catchError, of, switchMap, throwError } from 'rxjs';
 import { environment } from '../../../environments/environment';
 import { Auth } from './auth';
-import { MediaType } from './titles';
+import { MediaType, WatchProvider } from './titles';
 
 interface Title {
   id: number;
@@ -12,6 +12,8 @@ interface Title {
   name: string;
   poster_path: string | null;
   release_date: string | null;
+  /** TMDB's per-title provider data (logo, region, type) - only populated once the title's own detail page has been viewed. */
+  watch_providers: WatchProvider[];
 }
 
 export type WatchStatus = 'plan_to_watch' | 'watching' | 'completed' | 'dropped';

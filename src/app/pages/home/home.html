@@ -1,4 +1,14 @@
 <div class="container py-4">
+  <div class="d-flex justify-content-center mb-3">
+    <input
+      type="search"
+      class="form-control search-input"
+      placeholder="Search your watchlist..."
+      [value]="searchTerm()"
+      (input)="setSearchTerm($any($event.target).value)"
+    />
+  </div>
+
   <div class="filter-bar d-flex flex-wrap align-items-center justify-content-center gap-2 mb-2">
     <button
       type="button"
@@ -55,6 +65,8 @@
     <p class="text-center">
       @if (items().length === 0) {
         Nothing tracked yet — <a routerLink="/search">find something to watch</a>.
+      } @else if (searchTerm().trim()) {
+        No matches for "{{ searchTerm().trim() }}".
       } @else if (filter() === 'all' && providerFilter() === 'all') {
         Nothing here yet.
       } @else if (providerFilter() === 'all') {
@@ -93,6 +105,17 @@
           <a [routerLink]="['/titles', item.title_id]" class="result-title mb-0">{{ item.title.name }}</a>
           @if (displayYear(item); as year) {
             <p class="result-year mb-0">{{ year }}</p>
+          }
+          @if (providerBadges(item).length > 0) {
+            <div class="provider-badges">
+              @for (badge of providerBadges(item); track badge.name) {
+                @if (badge.logoUrl) {
+                  <img [src]="badge.logoUrl" [alt]="badge.name" [title]="badge.name" class="provider-badge-logo" />
+                } @else {
+                  <span class="provider-badge-chip" [title]="badge.name">{{ badge.name }}</span>
+                }
+              }
+            </div>
           }
           <select
             class="form-select form-select-sm mt-1"

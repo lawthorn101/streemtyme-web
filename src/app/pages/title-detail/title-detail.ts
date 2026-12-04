@@ -1,7 +1,6 @@
 import { Location } from '@angular/common';
 import { Component, computed, inject, signal } from '@angular/core';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
-import { forkJoin } from 'rxjs';
 import { environment } from '../../../environments/environment';
 import { EpisodeStatusService } from '../../core/services/episode-status';
 import { RatingService } from '../../core/services/rating';
@@ -380,14 +379,8 @@ export class TitleDetailPage {
           return;
         }
 
-        forkJoin(episodes.map((episode) => this.episodeStatus.get(episode.id))).subscribe((states) => {
+        this.episodeStatus.getBatch(episodes.map((episode) => episode.id)).subscribe((watched) => {
           this.episodesLoading.set(false);
-          const watched = new Set<number>();
-          episodes.forEach((episode, i) => {
-            if (states[i].watched) {
-              watched.add(episode.id);
-            }
-          });
           this.watchedEpisodeIds.set(watched);
         });
       },

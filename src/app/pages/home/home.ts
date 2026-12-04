@@ -2,10 +2,16 @@ import { Component, computed, inject, signal } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { environment } from '../../../environments/environment';
 import { FilterProviders } from '../../core/services/filter-providers';
+import { WatchProvider } from '../../core/services/titles';
 import { WatchStatus, Watchlist, WatchlistItem } from '../../core/services/watchlist';
 
 type FilterOption = 'all' | WatchStatus;
 type ProviderFilterOption = 'all' | string;
+
+interface ProviderBadge {
+  name: string;
+  logoUrl: string | null;
+}
 
 const STATUS_LABELS: Record<WatchStatus, string> = {
   plan_to_watch: 'Plan to Watch',
@@ -13,6 +19,11 @@ const STATUS_LABELS: Record<WatchStatus, string> = {
   completed: 'Completed',
   dropped: 'Dropped',
 };
+
+// Same region this app actually shows (title-detail.ts's own PROVIDER_REGION) - watch_providers
+// stores every region TMDB returns, not just this one.
+const PROVIDER_REGION = 'US';
+const STREAMING_PROVIDER_TYPES: WatchProvider['provider_type'][] = ['flatrate', 'free', 'ads'];
 
 @Component({
   imports: [RouterLink],
@@ -24,6 +35,7 @@ export class Home {
   private readonly watchlist = inject(Watchlist);
   private readonly filterProviders = inject(FilterProviders);
   private readonly imageBaseUrl = environment.tmdbImageBaseUrl;
+  private readonly providerLogoBaseUrl = environment.tmdbProviderLogoBaseUrl;
 
   readonly statusOptions: WatchStatus[] = ['plan_to_watch', 'watching', 'completed', 'dropped'];
 
@@ -35,13 +47,16 @@ export class Home {
 
   readonly filter = signal<FilterOption>('all');
   readonly providerFilter = signal<ProviderFilterOption>('all');
+  readonly searchTerm = signal('');
   readonly filteredItems = computed(() => {
     const filter = this.filter();
     const providerFilter = this.providerFilter();
+    const search = this.searchTerm().trim().toLowerCase();
     return this.items().filter((item) => {
       const matchesStatus = filter === 'all' || item.status === filter;
       const matchesProvider = providerFilter === 'all' || item.matched_providers.includes(providerFilter);
-      return matchesStatus && matchesProvider;
+      const matchesSearch = !search || item.title.name.toLowerCase().includes(search);
+      return matchesStatus && matchesProvider && matchesSearch;
     });
   });
 
@@ -72,6 +87,29 @@ export class Home {
 
   setProviderFilter(provider: ProviderFilterOption) {
     this.providerFilter.set(provider);
+  }
+
+  setSearchTerm(term: string) {
+    this.searchTerm.set(term);
+  }
+
+  /**
+   * One badge per matched service: a real TMDB logo when this title's own
+   * watch_providers data (only synced once its detail page has been
+   * viewed) has a streaming entry whose name matches, otherwise just the
+   * curated provider name as a plain chip.
+   */
+  providerBadges(item: WatchlistItem): ProviderBadge[] {
+    const liveProviders = item.title.watch_providers.filter(
+      (p) => p.region === PROVIDER_REGION && STREAMING_PROVIDER_TYPES.includes(p.provider_type),
+    );
+    return item.matched_providers.map((name) => {
+      const match = liveProviders.find((p) => p.provider_name.startsWith(name));
+      return {
+        name,
+        logoUrl: match?.provider_logo_path ? `${this.providerLogoBaseUrl}${match.provider_logo_path}` : null,
+      };
+    });
   }
 
   changeStatus(item: WatchlistItem, status: WatchStatus) {

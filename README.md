@@ -41,6 +41,12 @@ streaming services offered as a watchlist filter) and **Title Links**
   (`src/app/core/services/admin-*.ts`) are the admin-only counterparts to
   the read-only `FilterProviders` service everyone else uses - full CRUD
   against `/api/admin/*` instead of just listing the active subset.
+- The Title Links "Add Link" title picker searches our own cached catalog
+  first; if nothing matches, it falls back to a live TMDB search (reusing
+  the regular `Titles` service's `search()`/`import()` - same endpoints
+  any logged-in user's search bar uses) with an "Import" button, so an
+  admin can pull an untracked show or movie into the catalog and link it
+  in one flow, no server access required.
 
 See [`streemtyme-api`'s README](https://github.com/lawthorn101/streemtyme-api#admin-dashboard) and [RUNBOOK](https://github.com/lawthorn101/streemtyme-api/blob/main/RUNBOOK.md#admin-dashboard) for the backend half (the `admin` ability model, how `is_admin` is granted).
 

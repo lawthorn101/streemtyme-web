@@ -33,6 +33,31 @@
             <li (click)="pickTitle(result)">{{ result.name }} ({{ displayYear(result) }}, {{ result.type }})</li>
           }
         </ul>
+      } @else if (titlePicker.value.trim().length > 0) {
+        <div class="picker-results">
+          @if (tmdbLoading()) {
+            <div class="px-2 py-2">Searching TMDB...</div>
+          } @else if (tmdbResults().length > 0) {
+            <p class="px-2 pt-2 mb-1 text-muted small">Not in our catalog yet - import from TMDB:</p>
+            <ul class="list-unstyled mb-0">
+              @for (result of tmdbResults(); track tmdbKey(result)) {
+                <li class="d-flex align-items-center justify-content-between gap-2 px-2 py-1">
+                  <span>{{ result.title ?? result.name }} ({{ tmdbYear(result) }}, {{ result.media_type }})</span>
+                  <button
+                    type="button"
+                    class="btn btn-sm btn-outline-primary flex-shrink-0"
+                    [disabled]="importingKey() === tmdbKey(result)"
+                    (click)="importFromTmdb(result)"
+                  >
+                    {{ importingKey() === tmdbKey(result) ? 'Importing...' : 'Import' }}
+                  </button>
+                </li>
+              }
+            </ul>
+          } @else {
+            <div class="px-2 py-2 text-muted">No matches on TMDB either.</div>
+          }
+        </div>
       }
     </div>
   }

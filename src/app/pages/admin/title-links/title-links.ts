@@ -8,6 +8,7 @@ import {
   AdminTitleSearchResult,
 } from '../../../core/services/admin-title-links';
 import { FilterProviders } from '../../../core/services/filter-providers';
+import { SearchResult, Titles } from '../../../core/services/titles';
 
 type SortField = 'name' | 'provider' | 'url';
 type SortDir = 'asc' | 'desc';
@@ -21,6 +22,7 @@ type SortDir = 'asc' | 'desc';
 export class TitleLinks {
   private readonly titleLinks = inject(AdminTitleLinks);
   private readonly filterProviders = inject(FilterProviders);
+  private readonly titles = inject(Titles);
 
   readonly items = signal<AdminTitleLink[]>([]);
   readonly loading = signal(true);
@@ -53,6 +55,12 @@ export class TitleLinks {
   readonly titlePickerResults = signal<AdminTitleSearchResult[]>([]);
   readonly titlePickerLoading = signal(false);
   readonly selectedTitle = signal<AdminTitleSearchResult | null>(null);
+
+  // Fallback when the local catalog has no match: search live TMDB and
+  // offer to import, so adding an untracked title never needs SSH/tinker.
+  readonly tmdbResults = signal<SearchResult[]>([]);
+  readonly tmdbLoading = signal(false);
+  readonly importingKey = signal<string | null>(null);
   readonly provider = new FormControl('', { nonNullable: true, validators: [Validators.required] });
   readonly url = new FormControl('', { nonNullable: true, validators: [Validators.required] });
   readonly editingId = signal<number | null>(null);
@@ -75,18 +83,27 @@ export class TitleLinks {
           if (!v) {
             this.titlePickerResults.set([]);
             this.titlePickerLoading.set(false);
+            this.tmdbResults.set([]);
+            this.tmdbLoading.set(false);
           }
         }),
         switchMap((v) => {
           if (!v || this.editingId() !== null) return EMPTY;
           this.titlePickerLoading.set(true);
-          return this.titleLinks.searchTitles(v).pipe(catchError(() => of([])));
+          this.tmdbResults.set([]);
+          return this.titleLinks.searchTitles(v).pipe(
+            map((results) => ({ query: v, results })),
+            catchError(() => of({ query: v, results: [] as AdminTitleSearchResult[] })),
+          );
         }),
         takeUntilDestroyed(),
       )
-      .subscribe((results) => {
+      .subscribe(({ query, results }) => {
         this.titlePickerLoading.set(false);
         this.titlePickerResults.set(results);
+        if (results.length === 0) {
+          this.searchTmdb(query);
+        }
       });
   }
 
@@ -121,6 +138,38 @@ export class TitleLinks {
     this.selectedTitle.set(result);
     this.titlePicker.setValue(result.name, { emitEvent: false });
     this.titlePickerResults.set([]);
+    this.tmdbResults.set([]);
+  }
+
+  tmdbYear(result: SearchResult): string {
+    const date = result.release_date || result.first_air_date;
+    return date ? date.slice(0, 4) : '';
+  }
+
+  tmdbKey(result: SearchResult): string {
+    return `${result.id}-${result.media_type}`;
+  }
+
+  importFromTmdb(result: SearchResult) {
+    const key = this.tmdbKey(result);
+    this.importingKey.set(key);
+
+    this.titles.import(result.id, result.media_type).subscribe({
+      next: (title) => {
+        this.importingKey.set(null);
+        this.pickTitle({
+          tmdb_id: title.tmdb_id,
+          type: title.type,
+          name: title.name,
+          release_date: title.release_date,
+          poster_path: title.poster_path,
+        });
+      },
+      error: () => {
+        this.importingKey.set(null);
+        this.error.set("Couldn't import that title from TMDB - try again.");
+      },
+    });
   }
 
   startEdit(link: AdminTitleLink) {
@@ -138,6 +187,7 @@ export class TitleLinks {
     this.titlePicker.setValue('');
     this.provider.setValue('');
     this.url.setValue('');
+    this.tmdbResults.set([]);
   }
 
   submit() {
@@ -180,6 +230,20 @@ export class TitleLinks {
       next: () => this.items.update((items) => items.filter((l) => l.id !== link.id)),
       error: () => this.error.set("Couldn't delete that - try again."),
     });
+  }
+
+  private searchTmdb(query: string) {
+    this.tmdbLoading.set(true);
+
+    this.titles
+      .search(query)
+      .pipe(catchError(() => of({ page: 1, results: [], total_pages: 0, total_results: 0 })))
+      .subscribe((response) => {
+        // The debounced local search this follows already guarantees `query`
+        // is the picker's latest settled value, so no staleness check needed.
+        this.tmdbLoading.set(false);
+        this.tmdbResults.set(response.results);
+      });
   }
 
   private createFromPickedTitle(provider: string, url: string) {

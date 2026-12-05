@@ -361,6 +361,8 @@ export class TitleLinks {
 
     this.patchBulkRow(index, { status: 'searching', provider: providerMatch });
 
+    const typeHint = this.inferMediaTypeHint(row.url);
+
     return this.titleLinks.searchTitles(row.title).pipe(
       switchMap((localResults) => {
         const candidates = this.toCandidates(localResults, row.year, 'catalog');
@@ -369,7 +371,7 @@ export class TitleLinks {
           return this.createBulkLink(index, { ...row, provider: providerMatch }, candidates[0]);
         }
         if (candidates.length > 1) {
-          const exact = this.pickExactMatch(candidates, row.title);
+          const exact = this.pickExactMatch(candidates, row.title, typeHint);
           if (exact) {
             return this.createBulkLink(index, { ...row, provider: providerMatch }, exact);
           }
@@ -387,7 +389,7 @@ export class TitleLinks {
               return this.createBulkLink(index, { ...row, provider: providerMatch }, tmdbCandidates[0]);
             }
             if (tmdbCandidates.length > 1) {
-              const exact = this.pickExactMatch(tmdbCandidates, row.title);
+              const exact = this.pickExactMatch(tmdbCandidates, row.title, typeHint);
               if (exact) {
                 return this.createBulkLink(index, { ...row, provider: providerMatch }, exact);
               }
@@ -420,10 +422,32 @@ export class TitleLinks {
   // auto-picking only kicks in when exactly one candidate's name matches
   // the row's title exactly; 2+ exact matches (a same-named movie and show)
   // is genuine ambiguity and still needs a human pick.
-  private pickExactMatch(candidates: BulkCandidate[], title: string): BulkCandidate | null {
+  private pickExactMatch(
+    candidates: BulkCandidate[],
+    title: string,
+    typeHint: MediaType | null,
+  ): BulkCandidate | null {
     const normalized = title.trim().toLowerCase();
     const exact = candidates.filter((c) => c.name.trim().toLowerCase() === normalized);
-    return exact.length === 1 ? exact[0] : null;
+    if (exact.length === 1) return exact[0];
+
+    // Still 2+ exact-name matches (e.g. a show and an unrelated movie sharing
+    // a title) - the scraped URL's own path tells us which media type we
+    // actually want, so narrow to that before giving up.
+    if (exact.length > 1 && typeHint) {
+      const typed = exact.filter((c) => c.type === typeHint);
+      if (typed.length === 1) return typed[0];
+    }
+    return null;
+  }
+
+  // Paramount+'s own URLs separate shows from movies (/shows/... vs
+  // /movies/...), which is a free, reliable media-type signal a bulk row
+  // otherwise doesn't carry.
+  private inferMediaTypeHint(url: string): MediaType | null {
+    if (/\/shows\//.test(url)) return 'tv';
+    if (/\/movies\//.test(url)) return 'movie';
+    return null;
   }
 
   private toCandidates(

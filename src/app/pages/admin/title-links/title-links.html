@@ -77,6 +77,9 @@
     <div class="flex-fill">
       <label for="url">URL</label>
       <input id="url" type="text" class="form-control" [formControl]="url" placeholder="https://tv.apple.com/..." />
+      <small class="char-counter" [class.text-danger]="urlCharsLeft() < 0">
+        {{ urlCharsLeft() < 0 ? -urlCharsLeft() + ' characters over the ' + urlMaxLength + ' limit' : urlCharsLeft() + ' characters left' }}
+      </small>
     </div>
   </div>
 

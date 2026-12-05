@@ -1,5 +1,5 @@
 import { Component, DestroyRef, computed, inject, signal } from '@angular/core';
-import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { takeUntilDestroyed, toSignal } from '@angular/core/rxjs-interop';
 import { FormControl, ReactiveFormsModule, Validators } from '@angular/forms';
 import {
   EMPTY,
@@ -47,6 +47,10 @@ interface BulkRow {
 
 type SortField = 'name' | 'provider' | 'url';
 type SortDir = 'asc' | 'desc';
+
+// title_links.url is a Laravel string() column - VARCHAR(255) - so a longer
+// paste would fail (or get silently truncated) at the DB, not in this form.
+const URL_MAX_LENGTH = 255;
 
 @Component({
   imports: [ReactiveFormsModule],
@@ -98,7 +102,13 @@ export class TitleLinks {
   readonly tmdbLoading = signal(false);
   readonly importingKey = signal<string | null>(null);
   readonly provider = new FormControl('', { nonNullable: true, validators: [Validators.required] });
-  readonly url = new FormControl('', { nonNullable: true, validators: [Validators.required] });
+  readonly url = new FormControl('', {
+    nonNullable: true,
+    validators: [Validators.required, Validators.maxLength(URL_MAX_LENGTH)],
+  });
+  readonly urlMaxLength = URL_MAX_LENGTH;
+  private readonly urlValue = toSignal(this.url.valueChanges, { initialValue: this.url.value });
+  readonly urlCharsLeft = computed(() => URL_MAX_LENGTH - this.urlValue().length);
   readonly editingId = signal<number | null>(null);
   readonly editingTitleName = signal<string | null>(null);
 

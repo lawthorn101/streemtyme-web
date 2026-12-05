@@ -50,13 +50,16 @@ jobs:
           # restricted directory itself, so the destination here must be
           # relative ("./") - an absolute path gets re-resolved against
           # that same chdir'd root and doubles up.
-          # --omit-dir-times: directories on the server are owned by
-          # www-data (not this deploy key's own user), and setting an
-          # explicit mtime on a directory you don't own is rejected by the
-          # kernel regardless of write permission - files aren't affected,
-          # since newly written/updated files are owned by whoever wrote
-          # them, so only directory timestamps need to be skipped.
-          rsync -avz --delete --omit-dir-times \
+          # -rlz (not -a): the target directory on the server is owned by
+          # www-data, not this deploy key's own user, and setting an
+          # explicit mtime or mode on something you don't own is rejected
+          # by the kernel regardless of write permission - -a's -t/-p
+          # trip over that for the pre-existing top-level directory (never
+          # recreated, so it keeps whatever owner it already has). Exact
+          # perm/timestamp parity with the CI runner's checkout doesn't
+          # matter for a static site, so just drop both instead of
+          # chasing each attribute rsync tries to preserve.
+          rsync -rlvz --delete \
             -e "ssh -i ~/.ssh/deploy_key -o UserKnownHostsFile=~/.ssh/known_hosts -o StrictHostKeyChecking=yes" \
             dist/streemtyme-web/browser/ \
             "$SSH_USER@$SSH_HOST:./"

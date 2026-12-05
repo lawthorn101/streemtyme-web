@@ -112,6 +112,67 @@
           </div>
         </div>
 
+        <div class="notes-section mb-4">
+          <span class="providers-label">Your Notes</span>
+
+          <form class="d-flex gap-2 mt-2 mb-2" (ngSubmit)="addNote()">
+            <input
+              type="text"
+              class="form-control form-control-sm"
+              placeholder="Add a note..."
+              [value]="newNoteBody()"
+              (input)="newNoteBody.set($any($event.target).value)"
+            />
+            <button type="submit" class="btn btn-sm btn-outline-primary" [disabled]="newNoteSaving() || !newNoteBody().trim()">
+              {{ newNoteSaving() ? 'Saving…' : 'Add' }}
+            </button>
+          </form>
+
+          @if (notesError()) {
+            <p class="text-danger small mb-2">{{ notesError() }}</p>
+          }
+
+          @if (notesLoading()) {
+            <p class="text-muted small mb-0">Loading notes…</p>
+          } @else if (notes().length > 0) {
+            <ul class="notes-list list-unstyled mb-0">
+              @for (note of notes(); track note.id) {
+                <li class="note-item mb-2">
+                  @if (editingNoteId() === note.id) {
+                    <div class="d-flex gap-2">
+                      <input
+                        type="text"
+                        class="form-control form-control-sm"
+                        [value]="editingBody()"
+                        (input)="editingBody.set($any($event.target).value)"
+                      />
+                      <button
+                        type="button"
+                        class="btn btn-sm btn-primary"
+                        [disabled]="savingNoteId() === note.id || !editingBody().trim()"
+                        (click)="saveNote(note)"
+                      >
+                        Save
+                      </button>
+                      <button type="button" class="btn btn-sm btn-link" (click)="cancelEditNote()">Cancel</button>
+                    </div>
+                  } @else {
+                    <div class="d-flex justify-content-between align-items-start gap-2">
+                      <span class="note-body">{{ note.body }}</span>
+                      <div class="d-flex gap-1 flex-shrink-0">
+                        <button type="button" class="btn btn-sm btn-link p-0" (click)="startEditNote(note)">Edit</button>
+                        <button type="button" class="btn btn-sm btn-link text-danger p-0" (click)="deleteNote(note)">Delete</button>
+                      </div>
+                    </div>
+                  }
+                </li>
+              }
+            </ul>
+          } @else {
+            <p class="text-muted small mb-0">No notes yet.</p>
+          }
+        </div>
+
         @if (hasAnyProviders()) {
           <div class="providers mb-4">
             @if (providersByType('flatrate'); as streaming) {

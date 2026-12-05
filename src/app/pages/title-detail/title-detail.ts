@@ -6,6 +6,7 @@ import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { catchError, concatMap, from, of, switchMap, tap } from 'rxjs';
 import { environment } from '../../../environments/environment';
 import { EpisodeStatusService } from '../../core/services/episode-status';
+import { Note, Notes } from '../../core/services/notes';
 import { RatingService } from '../../core/services/rating';
 import { TitleReports } from '../../core/services/title-reports';
 import { Episode, TitleDetail, Titles, WatchProvider } from '../../core/services/titles';
@@ -35,6 +36,7 @@ export class TitleDetailPage {
   private readonly ratingService = inject(RatingService);
   private readonly episodeStatus = inject(EpisodeStatusService);
   private readonly titleReports = inject(TitleReports);
+  private readonly notesService = inject(Notes);
   private readonly destroyRef = inject(DestroyRef);
 
   private readonly posterBaseUrl = environment.tmdbImageBaseUrl;
@@ -62,6 +64,15 @@ export class TitleDetailPage {
   readonly reportPending = signal(false);
   readonly reportSubmitted = signal(false);
   readonly reportError = signal<string | null>(null);
+
+  readonly notes = signal<Note[]>([]);
+  readonly notesLoading = signal(true);
+  readonly notesError = signal<string | null>(null);
+  readonly newNoteBody = signal('');
+  readonly newNoteSaving = signal(false);
+  readonly editingNoteId = signal<number | null>(null);
+  readonly editingBody = signal('');
+  readonly savingNoteId = signal<number | null>(null);
 
   // Every season loads into this same combined scrollable container (see
   // title-detail.html), not one-at-a-time behind a dropdown - loaded
@@ -357,6 +368,69 @@ export class TitleDetailPage {
     });
   }
 
+  addNote() {
+    const body = this.newNoteBody().trim();
+    if (!body || this.newNoteSaving()) {
+      return;
+    }
+
+    this.newNoteSaving.set(true);
+    this.notesError.set(null);
+    this.notesService.create(this.titleId, body).subscribe({
+      next: (note) => {
+        this.newNoteSaving.set(false);
+        this.newNoteBody.set('');
+        this.notes.update((notes) => [note, ...notes]);
+      },
+      error: () => {
+        this.newNoteSaving.set(false);
+        this.notesError.set("Couldn't save that note - try again.");
+      },
+    });
+  }
+
+  startEditNote(note: Note) {
+    this.editingNoteId.set(note.id);
+    this.editingBody.set(note.body);
+  }
+
+  cancelEditNote() {
+    this.editingNoteId.set(null);
+    this.editingBody.set('');
+  }
+
+  saveNote(note: Note) {
+    const body = this.editingBody().trim();
+    if (!body || this.savingNoteId() !== null) {
+      return;
+    }
+
+    this.savingNoteId.set(note.id);
+    this.notesError.set(null);
+    this.notesService.update(note.id, body).subscribe({
+      next: (updated) => {
+        this.savingNoteId.set(null);
+        this.editingNoteId.set(null);
+        this.notes.update((notes) => notes.map((n) => (n.id === updated.id ? updated : n)));
+      },
+      error: () => {
+        this.savingNoteId.set(null);
+        this.notesError.set("Couldn't save that note - try again.");
+      },
+    });
+  }
+
+  deleteNote(note: Note) {
+    if (!confirm('Delete this note?')) {
+      return;
+    }
+
+    this.notesService.remove(note.id).subscribe({
+      next: () => this.notes.update((notes) => notes.filter((n) => n.id !== note.id)),
+      error: () => this.notesError.set("Couldn't delete that note - try again."),
+    });
+  }
+
   seasonEpisodes(season: number): Episode[] {
     return this.episodesBySeason().get(season) ?? [];
   }
@@ -433,6 +507,21 @@ export class TitleDetailPage {
 
     this.watchlist.getStatus(this.titleId).subscribe((result) => this.status.set(result?.status ?? null));
     this.ratingService.get(this.titleId).subscribe((result) => this.rating.set(result?.rating ?? null));
+    this.loadNotes();
+  }
+
+  private loadNotes() {
+    this.notesLoading.set(true);
+    this.notesService.forTitle(this.titleId).subscribe({
+      next: (notes) => {
+        this.notesLoading.set(false);
+        this.notes.set(notes);
+      },
+      error: () => {
+        this.notesLoading.set(false);
+        this.notesError.set("Couldn't load your notes.");
+      },
+    });
   }
 
   private loadAllSeasons() {

@@ -1,4 +1,4 @@
-import { Component, computed, inject, signal } from '@angular/core';
+import { Component, DestroyRef, computed, inject, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormControl, ReactiveFormsModule, Validators } from '@angular/forms';
 import {
@@ -58,6 +58,7 @@ export class TitleLinks {
   private readonly titleLinks = inject(AdminTitleLinks);
   private readonly filterProviders = inject(FilterProviders);
   private readonly titles = inject(Titles);
+  private readonly destroyRef = inject(DestroyRef);
 
   readonly items = signal<AdminTitleLink[]>([]);
   readonly loading = signal(true);
@@ -317,7 +318,7 @@ export class TitleLinks {
     from(pendingIndexes)
       .pipe(
         concatMap((index) => this.processBulkRow(index)),
-        takeUntilDestroyed(),
+        takeUntilDestroyed(this.destroyRef),
       )
       .subscribe({
         complete: () => this.bulkRunning.set(false),

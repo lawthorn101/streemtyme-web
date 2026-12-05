@@ -369,6 +369,10 @@ export class TitleLinks {
           return this.createBulkLink(index, { ...row, provider: providerMatch }, candidates[0]);
         }
         if (candidates.length > 1) {
+          const exact = this.pickExactMatch(candidates, row.title);
+          if (exact) {
+            return this.createBulkLink(index, { ...row, provider: providerMatch }, exact);
+          }
           this.patchBulkRow(index, { status: 'ambiguous', candidates, selectedCandidate: 0 });
           return of(void 0);
         }
@@ -383,6 +387,10 @@ export class TitleLinks {
               return this.createBulkLink(index, { ...row, provider: providerMatch }, tmdbCandidates[0]);
             }
             if (tmdbCandidates.length > 1) {
+              const exact = this.pickExactMatch(tmdbCandidates, row.title);
+              if (exact) {
+                return this.createBulkLink(index, { ...row, provider: providerMatch }, exact);
+              }
               this.patchBulkRow(index, { status: 'ambiguous', candidates: tmdbCandidates, selectedCandidate: 0 });
               return of(void 0);
             }
@@ -404,6 +412,18 @@ export class TitleLinks {
         return of(void 0);
       }),
     );
+  }
+
+  // A bulk row carries no year or media-type hint of its own, so a common
+  // one-word title can pull in a dozen unrelated worldwide results. Most of
+  // that noise isn't a byte-for-byte match for what was actually scraped -
+  // auto-picking only kicks in when exactly one candidate's name matches
+  // the row's title exactly; 2+ exact matches (a same-named movie and show)
+  // is genuine ambiguity and still needs a human pick.
+  private pickExactMatch(candidates: BulkCandidate[], title: string): BulkCandidate | null {
+    const normalized = title.trim().toLowerCase();
+    const exact = candidates.filter((c) => c.name.trim().toLowerCase() === normalized);
+    return exact.length === 1 ? exact[0] : null;
   }
 
   private toCandidates(

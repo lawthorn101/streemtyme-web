@@ -5,6 +5,7 @@ import { environment } from '../../../environments/environment';
 export interface AdminFilterProvider {
   id: number;
   name: string;
+  domains: string[] | null;
   display_order: number;
   use_provider: boolean;
 }
@@ -23,7 +24,7 @@ export class AdminFilterProviders {
     return this.http.post<AdminFilterProvider>(this.base, { name });
   }
 
-  update(id: number, changes: Partial<Pick<AdminFilterProvider, 'name' | 'display_order' | 'use_provider'>>) {
+  update(id: number, changes: Partial<Pick<AdminFilterProvider, 'name' | 'domains' | 'display_order' | 'use_provider'>>) {
     return this.http.patch<AdminFilterProvider>(`${this.base}/${id}`, changes);
   }
 

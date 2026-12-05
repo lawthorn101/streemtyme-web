@@ -2,6 +2,8 @@
 <p class="text-muted">
   The streaming services offered as a "filter by service" option on the watchlist. Reorder, rename, or toggle one off
   without deleting it - a toggled-off provider won't reappear from a later <code>filter-providers:sync</code> run.
+  <strong>Domains</strong> is a comma-separated list used to auto-detect the platform on a user-submitted link in
+  Reports (e.g. a problem report or show request) - leave it blank if there's nothing to match yet.
 </p>
 
 @if (error(); as e) {
@@ -27,6 +29,7 @@
           Name
           @if (sortField() === 'name') { <span class="sort-arrow">{{ sortDir() === 'asc' ? '▲' : '▼' }}</span> }
         </th>
+        <th>Domains</th>
         <th class="sortable" style="width: 100px" (click)="toggleSort('active')">
           Active
           @if (sortField() === 'active') { <span class="sort-arrow">{{ sortDir() === 'asc' ? '▲' : '▼' }}</span> }
@@ -58,6 +61,15 @@
             </div>
           </td>
           <td>{{ provider.name }}</td>
+          <td>
+            <input
+              type="text"
+              class="form-control form-control-sm"
+              placeholder="e.g. netflix.com, www.netflix.com"
+              [value]="domainsText(provider)"
+              (blur)="saveDomains(provider, $any($event.target).value)"
+            />
+          </td>
           <td>
             <div class="form-check form-switch">
               <input

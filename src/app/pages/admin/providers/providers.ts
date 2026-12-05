@@ -71,6 +71,27 @@ export class Providers {
     });
   }
 
+  domainsText(provider: AdminFilterProvider): string {
+    return (provider.domains ?? []).join(', ');
+  }
+
+  saveDomains(provider: AdminFilterProvider, value: string) {
+    const domains = value
+      .split(',')
+      .map((domain) => domain.trim())
+      .filter((domain) => domain.length > 0);
+
+    const previous = provider.domains;
+    this.items.update((items) => items.map((p) => (p.id === provider.id ? { ...p, domains } : p)));
+
+    this.providers.update(provider.id, { domains }).subscribe({
+      error: () => {
+        this.items.update((items) => items.map((p) => (p.id === provider.id ? { ...p, domains: previous } : p)));
+        this.error.set("Couldn't save those domains - try again.");
+      },
+    });
+  }
+
   toggle(provider: AdminFilterProvider) {
     const use_provider = !provider.use_provider;
     this.items.update((items) => items.map((p) => (p.id === provider.id ? { ...p, use_provider } : p)));

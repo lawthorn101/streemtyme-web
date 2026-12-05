@@ -5,6 +5,7 @@ import { Router } from '@angular/router';
 import { EMPTY, catchError, debounceTime, distinctUntilChanged, map, of, switchMap, tap } from 'rxjs';
 import { environment } from '../../../environments/environment';
 import { SearchResult, Titles } from '../../core/services/titles';
+import { TitleReports } from '../../core/services/title-reports';
 import { Watchlist } from '../../core/services/watchlist';
 
 type SortOption = 'relevance' | 'title-asc' | 'title-desc' | 'year-desc' | 'year-asc';
@@ -18,6 +19,7 @@ type SortOption = 'relevance' | 'title-asc' | 'title-desc' | 'year-desc' | 'year
 export class Search {
   private readonly titles = inject(Titles);
   private readonly watchlist = inject(Watchlist);
+  private readonly titleReports = inject(TitleReports);
   private readonly router = inject(Router);
   private readonly imageBaseUrl = environment.tmdbImageBaseUrl;
 
@@ -34,6 +36,11 @@ export class Search {
   readonly addedKeys = signal<ReadonlySet<string>>(new Set());
   readonly openingKey = signal<string | null>(null);
 
+  readonly requestUrl = signal('');
+  readonly requestPending = signal(false);
+  readonly requestSubmitted = signal(false);
+  readonly requestError = signal<string | null>(null);
+
   constructor() {
     this.query.valueChanges
       .pipe(
@@ -42,6 +49,8 @@ export class Search {
         distinctUntilChanged(),
         tap((value) => {
           this.error.set(null);
+          this.requestSubmitted.set(false);
+          this.requestError.set(null);
           if (!value) {
             this.loading.set(false);
             this.hasSearched.set(false);
@@ -141,6 +150,27 @@ export class Search {
       error: () => {
         this.openingKey.set(null);
         this.error.set("Couldn't open that title. Try again.");
+      },
+    });
+  }
+
+  requestShow() {
+    const title = this.query.value.trim();
+    if (!title || this.requestPending()) {
+      return;
+    }
+
+    this.requestPending.set(true);
+    this.requestError.set(null);
+    this.titleReports.requestShow(title, undefined, this.requestUrl().trim() || undefined).subscribe({
+      next: () => {
+        this.requestPending.set(false);
+        this.requestSubmitted.set(true);
+        this.requestUrl.set('');
+      },
+      error: () => {
+        this.requestPending.set(false);
+        this.requestError.set("Couldn't send your request - try again.");
       },
     });
   }

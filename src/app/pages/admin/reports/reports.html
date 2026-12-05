@@ -1,0 +1,95 @@
+<h1>Reports</h1>
+<p class="text-muted">
+  User-submitted problem reports (a broken/wrong link on an existing title) and show requests (a title not yet in
+  our catalog). A show request has no title to link to yet - use Title Links' own TMDB-import flow to add it, then
+  mark the request resolved here.
+</p>
+
+@if (error(); as e) {
+  <p class="text-danger">{{ e }}</p>
+}
+
+<div class="d-flex gap-3 mb-3">
+  <select class="form-select form-select-sm w-auto" [value]="typeFilter()" (change)="typeFilter.set($any($event.target).value)">
+    <option value="all">All types</option>
+    <option value="problem">Problem reports</option>
+    <option value="request">Show requests</option>
+  </select>
+  <select class="form-select form-select-sm w-auto" [value]="statusFilter()" (change)="statusFilter.set($any($event.target).value)">
+    <option value="all">All statuses</option>
+    <option value="open">Open</option>
+    <option value="resolved">Resolved</option>
+    <option value="rejected">Rejected</option>
+  </select>
+</div>
+
+@if (loading()) {
+  <p>Loading...</p>
+} @else if (filteredItems().length === 0) {
+  <p class="text-muted">Nothing here.</p>
+} @else {
+  <table class="table admin-table align-middle">
+    <thead>
+      <tr>
+        <th>Type</th>
+        <th>Title / Requested</th>
+        <th>From</th>
+        <th>Platform</th>
+        <th>Details</th>
+        <th style="width: 220px">Status</th>
+      </tr>
+    </thead>
+    <tbody>
+      @for (report of filteredItems(); track report.id) {
+        <tr>
+          <td>{{ report.type === 'problem' ? 'Problem' : 'Request' }}</td>
+          <td>{{ report.title?.name ?? report.requested_title }}</td>
+          <td>{{ report.profile?.name ?? '—' }}</td>
+          <td>{{ report.platform ?? '—' }}</td>
+          <td>
+            @if (report.description) {
+              <div>{{ report.description }}</div>
+            }
+            @if (report.url) {
+              <a [href]="report.url" target="_blank" rel="noopener">{{ report.url }}</a>
+            }
+          </td>
+          <td>
+            <div class="d-flex gap-1">
+              <button
+                type="button"
+                class="btn btn-sm"
+                [class.btn-success]="report.status === 'open'"
+                [class.btn-outline-secondary]="report.status !== 'open'"
+                [disabled]="updatingId() === report.id || report.status === 'open'"
+                (click)="setStatus(report, 'open')"
+              >
+                Open
+              </button>
+              <button
+                type="button"
+                class="btn btn-sm"
+                [class.btn-primary]="report.status === 'resolved'"
+                [class.btn-outline-secondary]="report.status !== 'resolved'"
+                [disabled]="updatingId() === report.id || report.status === 'resolved'"
+                (click)="setStatus(report, 'resolved')"
+              >
+                Resolved
+              </button>
+              <button
+                type="button"
+                class="btn btn-sm"
+                [class.btn-danger]="report.status === 'rejected'"
+                [class.btn-outline-secondary]="report.status !== 'rejected'"
+                [disabled]="updatingId() === report.id || report.status === 'rejected'"
+                (click)="setStatus(report, 'rejected')"
+              >
+                Rejected
+              </button>
+            </div>
+          </td>
+        </tr>
+      }
+    </tbody>
+  </table>
+}

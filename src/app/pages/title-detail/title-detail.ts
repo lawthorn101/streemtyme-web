@@ -1,11 +1,13 @@
 import { Location } from '@angular/common';
 import { Component, DestroyRef, computed, inject, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { FormsModule } from '@angular/forms';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { catchError, concatMap, from, of, switchMap, tap } from 'rxjs';
 import { environment } from '../../../environments/environment';
 import { EpisodeStatusService } from '../../core/services/episode-status';
 import { RatingService } from '../../core/services/rating';
+import { TitleReports } from '../../core/services/title-reports';
 import { Episode, TitleDetail, Titles, WatchProvider } from '../../core/services/titles';
 import { WatchStatus, Watchlist } from '../../core/services/watchlist';
 
@@ -19,7 +21,7 @@ const STATUS_LABELS: Record<WatchStatus, string> = {
 const PROVIDER_REGION = 'US';
 
 @Component({
-  imports: [RouterLink],
+  imports: [RouterLink, FormsModule],
   selector: 'app-title-detail',
   styleUrl: './title-detail.scss',
   templateUrl: './title-detail.html',
@@ -32,6 +34,7 @@ export class TitleDetailPage {
   private readonly watchlist = inject(Watchlist);
   private readonly ratingService = inject(RatingService);
   private readonly episodeStatus = inject(EpisodeStatusService);
+  private readonly titleReports = inject(TitleReports);
   private readonly destroyRef = inject(DestroyRef);
 
   private readonly posterBaseUrl = environment.tmdbImageBaseUrl;
@@ -52,6 +55,13 @@ export class TitleDetailPage {
 
   readonly rating = signal<number | null>(null);
   readonly ratingPending = signal(false);
+
+  readonly reportFormOpen = signal(false);
+  readonly reportDescription = signal('');
+  readonly reportUrl = signal('');
+  readonly reportPending = signal(false);
+  readonly reportSubmitted = signal(false);
+  readonly reportError = signal<string | null>(null);
 
   // Every season loads into this same combined scrollable container (see
   // title-detail.html), not one-at-a-time behind a dropdown - loaded
@@ -316,6 +326,33 @@ export class TitleDetailPage {
       error: () => {
         this.ratingPending.set(false);
         this.error.set("Couldn't clear your rating - try again.");
+      },
+    });
+  }
+
+  toggleReportForm() {
+    this.reportFormOpen.update((open) => !open);
+  }
+
+  submitReport() {
+    const description = this.reportDescription().trim();
+    if (!description || this.reportPending()) {
+      return;
+    }
+
+    this.reportPending.set(true);
+    this.reportError.set(null);
+    this.titleReports.reportProblem(this.titleId, description, this.reportUrl().trim() || undefined).subscribe({
+      next: () => {
+        this.reportPending.set(false);
+        this.reportSubmitted.set(true);
+        this.reportFormOpen.set(false);
+        this.reportDescription.set('');
+        this.reportUrl.set('');
+      },
+      error: () => {
+        this.reportPending.set(false);
+        this.reportError.set("Couldn't send your report - try again.");
       },
     });
   }

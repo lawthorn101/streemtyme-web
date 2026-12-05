@@ -48,7 +48,28 @@
   } @else if (error()) {
     <p class="text-danger text-center">{{ error() }}</p>
   } @else if (hasSearched() && results().length === 0) {
-    <p class="text-center">No results for "{{ query.value }}".</p>
+    <p class="text-center mb-2">No results for "{{ query.value }}".</p>
+
+    <div class="request-show mx-auto text-center">
+      @if (requestSubmitted()) {
+        <p class="text-success mb-0">Thanks - we'll look into adding "{{ query.value }}".</p>
+      } @else {
+        <p class="mb-2">Can't find it because it's not in our catalog yet?</p>
+        <input
+          type="url"
+          class="form-control form-control-sm mb-2 mx-auto"
+          placeholder="Link to where you found it (optional)"
+          [value]="requestUrl()"
+          (input)="requestUrl.set($any($event.target).value)"
+        />
+        @if (requestError()) {
+          <p class="text-danger small mb-2">{{ requestError() }}</p>
+        }
+        <button type="button" class="btn btn-outline-primary btn-sm" [disabled]="requestPending()" (click)="requestShow()">
+          {{ requestPending() ? 'Sending…' : 'Request "' + query.value + '"' }}
+        </button>
+      }
+    </div>
   }
 
   @if (results().length > 0) {

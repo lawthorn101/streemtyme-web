@@ -248,6 +248,52 @@
             }
           </div>
         </div>
+
+        <div class="report-problem mb-4">
+          @if (reportSubmitted()) {
+            <p class="text-success mb-0">Thanks - we'll take a look.</p>
+          } @else if (!reportFormOpen()) {
+            <button type="button" class="btn btn-link btn-sm p-0" (click)="toggleReportForm()">
+              Report a problem with this listing
+            </button>
+          } @else {
+            <form class="report-problem-form" (ngSubmit)="submitReport()">
+              <label class="form-label" for="report-description">What's wrong?</label>
+              <textarea
+                id="report-description"
+                class="form-control form-control-sm mb-2"
+                rows="2"
+                [value]="reportDescription()"
+                (input)="reportDescription.set($any($event.target).value)"
+              ></textarea>
+
+              <label class="form-label" for="report-url">Correct link (optional)</label>
+              <input
+                id="report-url"
+                type="url"
+                class="form-control form-control-sm mb-2"
+                placeholder="https://..."
+                [value]="reportUrl()"
+                (input)="reportUrl.set($any($event.target).value)"
+              />
+
+              @if (reportError()) {
+                <p class="text-danger small mb-2">{{ reportError() }}</p>
+              }
+
+              <div class="d-flex gap-2">
+                <button
+                  type="submit"
+                  class="btn btn-primary btn-sm"
+                  [disabled]="reportPending() || !reportDescription().trim()"
+                >
+                  {{ reportPending() ? 'Sending…' : 'Send report' }}
+                </button>
+                <button type="button" class="btn btn-link btn-sm" (click)="toggleReportForm()">Cancel</button>
+              </div>
+            </form>
+          }
+        </div>
       </div>
     </div>
 

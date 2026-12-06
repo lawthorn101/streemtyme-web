@@ -6,7 +6,7 @@ This is the frontend half of a two-repo project. The backend is [`streemtyme-api
 
 ## Status
 
-Active development, live in production at [www.streemtyme.com](https://www.streemtyme.com). Auth (register/login/logout, Google sign-in), search + title detail, a watchlist (track, change status, filter by watch status and by streaming service), and an admin dashboard (`/admin` - manage filter providers and curated title links) are all built. Not yet built: the Capacitor-wrapped mobile app.
+Active development, live in production at [www.streemtyme.com](https://www.streemtyme.com). Auth (register/login/logout, Google sign-in), search + title detail, a watchlist (track, change status, filter by watch status and by streaming service), private per-user notes on a title, logged-in users reporting a problem with a listing or requesting a show that isn't in the database yet, and an admin dashboard (`/admin` - manage filter providers including their domain lists, curated title links, and review submitted reports/requests) are all built. Not yet built: the Capacitor-wrapped mobile app.
 
 ## Stack
 
@@ -21,9 +21,12 @@ Active development, live in production at [www.streemtyme.com](https://www.stree
 
 A lazy-loaded `/admin` section (`src/app/pages/admin/`) - its own JS
 chunk, never fetched by a non-admin visitor - gives the admin account a UI
-over two backend-curated tables: **Filter Providers** (the ordered list of
-streaming services offered as a watchlist filter) and **Title Links**
-(manually-curated deep links into a title on a specific provider).
+over backend-curated tables and submitted feedback: **Filter Providers**
+(the ordered list of streaming services offered as a watchlist filter,
+plus the `domains` list each one auto-detects from a submitted URL),
+**Title Links** (manually-curated deep links into a title on a specific
+provider), and **Reports** (user-submitted problem reports and show
+requests awaiting review).
 
 - Gated by `adminGuard` (`src/app/core/guards/admin-guard.ts`), checked on
   top of the existing `authGuard` - a non-admin bounces to `/`. The real
@@ -54,6 +57,27 @@ streaming services offered as a watchlist filter) and **Title Links**
   (`concatMap`, not parallel, to stay gentle on the TMDB API), surfacing
   anything with more than one plausible match for a manual pick instead of
   guessing.
+- Filter Providers' table has a **Domains** column (comma-separated input,
+  saves on blur) - the hostnames the backend matches a user-submitted URL
+  against to auto-detect which service a report/request is about. Purely
+  admin-curated, low-volume, no CLI equivalent.
+- **Reports** (`src/app/pages/admin/reports/`) lists everything submitted
+  through the consumer-facing report-a-problem/request-a-show forms
+  (described below), filterable by type and status, with a status
+  dropdown (`open`/`resolved`/`rejected`) per row. `AdminTitleReports`
+  service (`src/app/core/services/admin-title-reports.ts`).
+
+Two consumer-facing entry points feed that queue, both logged-in only
+(`src/app/core/services/title-reports.ts`): a "Report a problem" toggle
+form on the title detail page (`src/app/pages/title-detail/`), and a
+"Don't see it? Request it" form on the search page
+(`src/app/pages/search/`) shown when a search comes back empty.
+
+Also logged-in only: private per-user **notes** on a title
+(`src/app/core/services/notes.ts`, surfaced in a "Your Notes" section on
+the title detail page) - add, edit, and delete freeform notes for
+yourself, title-scoped (the API supports episode-scoped notes too, not
+yet surfaced in this UI).
 
 See [`streemtyme-api`'s README](https://github.com/lawthorn101/streemtyme-api#admin-dashboard) and [RUNBOOK](https://github.com/lawthorn101/streemtyme-api/blob/main/RUNBOOK.md#admin-dashboard) for the backend half (the `admin` ability model, how `is_admin` is granted).
 
